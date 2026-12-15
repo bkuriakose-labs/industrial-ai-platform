@@ -35,7 +35,7 @@ jobs:
       - run: pip install -r requirements-dev.txt -r requirements-ingestion.txt
       - name: Start stack
         run: docker compose up -d --wait
-      - name: Integration tests (Mosquitto)
+      - name: Integration tests (Mosquitto, Kafka)
         env:
           IAP_STACK: "1"
         run: pytest -q -m integration
