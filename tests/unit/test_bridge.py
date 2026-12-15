@@ -105,6 +105,37 @@ def test_contract_violations_name_the_field():
     assert error.startswith("(root):")
 
 
+def mutations(record: dict):
+    """A valid reading broken in every way we can think of, one change at a time."""
+    odd_values = [None, "", "1", 2, -1, 0.5, 1.0, True, False, [], {}, 10**20, float("nan")]
+    for field_name in record:
+        yield {k: v for k, v in record.items() if k != field_name}
+        for value in odd_values:
+            yield {**record, field_name: value}
+    yield {**record, "extra": 1}
+    for t in ("2020-04-17 22:00:00", "2020-04-17T22:00:00", "2020-04-17T22:00:00.5Z", "x"):
+        yield {**record, "event_time": t}
+
+
+def test_the_fast_validator_never_accepts_what_the_reference_rejects():
+    contract = load_validator()
+    record = json.loads(readings(1)[0])
+    cases = [record, *mutations(record)]
+    disagreements = []
+    for case in cases:
+        try:
+            contract.fast(case)
+            fast_ok = True
+        except Exception:
+            fast_ok = False
+        if fast_ok != contract.full.is_valid(case):
+            disagreements.append(
+                (fast_ok, {k: case.get(k) for k in case if case.get(k) != record.get(k)})
+            )
+    assert len(cases) > 200
+    assert disagreements == []
+
+
 def test_acks_follow_arrival_order_even_when_kafka_confirms_out_of_order(setup):
     bridge, producer, acks = setup
     good = readings(2)

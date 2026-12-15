@@ -37,17 +37,37 @@ CLIENT_ID = "telemetry-kafka-bridge"
 MAX_ERROR = 500  # characters of a rejection reason kept in the Kafka header
 
 
-def load_validator() -> Draft202012Validator:
-    return Draft202012Validator(json.loads(SCHEMA_PATH.read_text(encoding="utf-8")))
+@dataclass(frozen=True)
+class Contract:
+    """The telemetry schema, checked two ways. ``fast`` is compiled to Python code (about 5 µs a
+    reading); ``full`` is the reference validator (about 230 µs), run only on readings ``fast``
+    rejects, to word the reason and to overrule ``fast`` if they ever disagree."""
+
+    fast: Callable[[object], object]
+    full: Draft202012Validator
 
 
-def check(payload: bytes, validator: Draft202012Validator) -> tuple[dict | None, str | None]:
+def load_validator() -> Contract:
+    import fastjsonschema
+
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    return Contract(fastjsonschema.compile(schema), Draft202012Validator(schema))
+
+
+def check(payload: bytes, contract: Contract) -> tuple[dict | None, str | None]:
     """Return the reading, or None and the first reason it breaks the contract."""
     try:
         record = json.loads(payload)
     except (UnicodeDecodeError, json.JSONDecodeError) as e:
         return None, f"not JSON: {e}"[:MAX_ERROR]
-    errors = sorted(validator.iter_errors(record), key=lambda e: list(map(str, e.absolute_path)))
+    try:
+        contract.fast(record)
+        return record, None
+    except Exception:  # fastjsonschema's error; the reference validator words the reason
+        pass
+    errors = sorted(
+        contract.full.iter_errors(record), key=lambda e: list(map(str, e.absolute_path))
+    )
     if errors:
         first = errors[0]
         where = "/".join(map(str, first.absolute_path)) or "(root)"
@@ -103,7 +123,7 @@ class Bridge:
         self,
         producer,
         send_ack: Callable[[int, int], object],
-        validator: Draft202012Validator,
+        validator: Contract,
         readings_topic: str = READINGS_TOPIC,
         rejected_topic: str = REJECTED_TOPIC,
     ) -> None:

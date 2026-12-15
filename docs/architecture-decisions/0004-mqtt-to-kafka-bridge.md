@@ -10,7 +10,7 @@ break the data contract. The stack must fit an 8 GB laptop ([ADR 0003](0003-loca
 
 ## Decision
 
-A Python bridge (`ingestion/bridge.py`, about 270 lines), not Kafka Connect. A Connect worker is a
+A Python bridge (`ingestion/bridge.py`, about 290 lines), not Kafka Connect. A Connect worker is a
 JVM that wants around 1 GB of memory for one connector, and the forwarding rules below are easier
 to read and test as plain code.
 
@@ -40,6 +40,19 @@ to read and test as plain code.
 - The bridge must connect once before the first replay: MQTT keeps readings only for a session
   it already knows. In a first test, a replay started 1.2 s before the bridge had subscribed,
   and its first 2,097 readings never reached Kafka.
-- Measured on a laptop: 100,000 readings forwarded at about 1,600 a second with at most 56
-  waiting on Kafka at any time; the replay, not the bridge, set the pace.
+- **A bridge slower than its publisher loses data at the broker, silently.** In the first full
+  run (1,516,948 readings at full replay speed, with the TimescaleDB sink on the same laptop),
+  the bridge forwarded 1,390 readings a second against the replay's 1,580. Its backlog in
+  Mosquitto passed 100,000 after about nine minutes, and from then on the broker dropped new
+  readings: 92,310 (6%) never reached Kafka, in 3,780 short gaps. Mosquitto logged nothing, and
+  the bridge cannot see what it never received.
+- The cause was the contract check: about 230 µs a reading with `jsonschema`, in both the bridge
+  and the sink. Both now check with the same schema compiled by `fastjsonschema` (about 5 µs)
+  and call `jsonschema` only to word the reason for a reject. A unit test breaks a valid
+  reading in over 200 ways and requires both validators to agree on every one.
+- After the fix the same run stored all 1,516,948 readings: the bridge kept pace at about
+  1,870 a second, and the last reading was in TimescaleDB 23 s after the replay ended.
+- At the real rate of one reading every 10 s per asset, this margin is enormous. But a faster
+  publisher or a slower machine could cross the limit again, so loss has to be detected
+  downstream: the planned data-quality checks will count gaps in `source_row` per asset.
 - Kafka keeps readings 7 days and rejects 30 days. Full history will live in Iceberg.

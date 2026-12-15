@@ -1,3 +1,4 @@
 paho-mqtt>=2.1
 confluent-kafka>=2.6
 jsonschema>=4.23
+fastjsonschema>=2.21
