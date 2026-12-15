@@ -4,9 +4,10 @@ Find developing machine failures in sensor data before they happen, and explain 
 with evidence an engineer can check.
 
 > **Status: week 2 of 8.** The dataset is downloaded, verified and described. A replay tool
-> streams it over MQTT under a versioned data contract, and a bridge forwards it to Kafka without
-> losing readings. Everything after Kafka in the diagram below is still to build. This README
-> only claims what the repo demonstrates.
+> streams it over MQTT under a versioned data contract. A bridge forwards it to Kafka without
+> losing readings, and a sink stores each reading exactly once in TimescaleDB. Iceberg and
+> everything after storage in the diagram below are still to build. This README only claims
+> what the repo demonstrates.
 
 ## The problem
 
@@ -60,12 +61,31 @@ attached ([ADR 0004](docs/architecture-decisions/0004-mqtt-to-kafka-bridge.md)).
 
 ```
 python -m ingestion.bridge                           # start it before the first replay
-python -m ingestion.replay --speed 0 --limit 100000  # in a second terminal
+python -m ingestion.replay --speed 0                 # in a second terminal
 ```
 
 Start the bridge once before replaying: MQTT keeps readings only for a subscriber it already
 knows. After that the bridge can stop and restart, and Mosquitto holds its readings meanwhile.
-On a laptop it forwarded 100,000 readings at about 1,600 a second, as fast as the replay sent them.
+
+## Into TimescaleDB
+
+The sink reads `telemetry.readings.v1` in batches of up to 5,000 and stores them in the
+hypertable `telemetry.readings`: one row per reading, one column per signal, plus the Kafka
+partition and offset each row came from. A batch is written in one transaction, and only then is
+the Kafka position moved; a repeat of a reading already stored is skipped, so every reading is
+stored exactly once ([ADR 0005](docs/architecture-decisions/0005-timescaledb-sink.md)).
+
+```
+pip install -r requirements-storage.txt
+python -m storage.timescale.sink                     # applies the migrations, then runs
+```
+
+The full dataset through the whole pipeline, replay to TimescaleDB on one laptop: 1,516,948
+readings stored, none missing and none twice, in 13 minutes 48 seconds (about 1,830 a second).
+The first attempt lost 6% of the readings at the broker because the bridge was slower than the
+replay; how that was found and fixed is in
+[ADR 0004](docs/architecture-decisions/0004-mqtt-to-kafka-bridge.md). A hard kill of the sink
+mid-run also lost nothing: on restart it carried on from its last committed batch.
 
 ## Planned architecture
 
@@ -83,7 +103,8 @@ flowchart LR
 
 Decisions: [local-first stack](docs/architecture-decisions/0003-local-first-stack.md),
 [Claude agent with a cost cap](docs/architecture-decisions/0002-claude-investigation-agent.md),
-[MQTT to Kafka bridge](docs/architecture-decisions/0004-mqtt-to-kafka-bridge.md).
+[MQTT to Kafka bridge](docs/architecture-decisions/0004-mqtt-to-kafka-bridge.md),
+[TimescaleDB sink](docs/architecture-decisions/0005-timescaledb-sink.md).
 
 ## How results will be measured
 
@@ -98,7 +119,8 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 - [x] Dataset download with checksum; data description; failure reports as data
 - [x] MQTT replay tool at any speed; data contract
 - [x] MQTT to Kafka bridge: at-least-once delivery, contract checks, rejected-readings topic
-- [ ] Kafka to TimescaleDB and Iceberg; data-quality checks
+- [x] Kafka to TimescaleDB: exactly-once storage, migrations
+- [ ] Kafka to Iceberg; data-quality checks
 - [ ] Anomaly detection scored against the failure reports
 - [ ] Evidence layer: anomaly episodes, similar-episode search, synthetic records
 - [ ] Investigation agent with ranked causes, confidence and cited evidence; evaluation set
@@ -113,7 +135,7 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 ```
 python -m venv .venv
 .venv\Scripts\Activate.ps1     # Windows; source .venv/bin/activate elsewhere
-pip install -r requirements-dev.txt -r requirements-ingestion.txt
+pip install -r requirements-dev.txt -r requirements-ingestion.txt -r requirements-storage.txt
 pytest -q                                          # unit tests
 
 docker compose up -d --wait

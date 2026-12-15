@@ -61,6 +61,26 @@ services:
     restart: "no"
     mem_limit: 512m
 
+  timescaledb:
+    image: timescale/timescaledb:2.32.3-pg17
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: iap
+      POSTGRES_PASSWORD: iap-local-only
+      POSTGRES_DB: iap
+      TIMESCALEDB_TELEMETRY: "off"  # no usage reports to Timescale
+      TS_TUNE_MEMORY: 512MB
+    volumes:
+      - timescale-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iap -d iap"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 768m
+
 volumes:
   mosquitto-data:
   kafka-data:
+  timescale-data:
