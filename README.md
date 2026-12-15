@@ -3,8 +3,9 @@
 Find developing machine failures in sensor data before they happen, and explain each warning
 with evidence an engineer can check.
 
-> **Status: week 1 of 8, scaffold.** The dataset is downloaded, verified and described. Nothing
-> below the roadmap is built yet. This README only claims what the repo demonstrates.
+> **Status: week 1 of 8.** The dataset is downloaded, verified and described, and a replay tool
+> streams it over MQTT under a versioned data contract. Everything after Mosquitto in the
+> diagram below is still to build. This README only claims what the repo demonstrates.
 
 ## The problem
 
@@ -25,6 +26,28 @@ python -m ingestion.metropt.download   # about 220 MB, checked against a known S
 
 Maintenance logs, a technician manual and parts history will be synthetic, marked as such, and
 no measured result will depend on them ([ADR 0001](docs/architecture-decisions/0001-real-compressor-data.md)).
+
+## Replaying the compressor
+
+The replay tool plays the file back as live telemetry: one MQTT message per reading, QoS 1,
+paced by the original timestamps at any speed. Every message matches
+[telemetry.v1.schema.json](ingestion/schemas/telemetry.v1.schema.json): the asset, the reading
+time in UTC, the row it came from, and the 15 signals with their original values.
+
+```
+docker compose up -d --wait                          # Mosquitto on 127.0.0.1:1883
+pip install -r requirements-ingestion.txt
+python -m ingestion.replay --speed 360               # an hour of readings every 10 seconds
+python -m ingestion.replay --speed 60 --max-gap 60 --start 2020-04-17T22:00 --end 2020-04-18T02:00
+python -m ingestion.replay --sink stdout --limit 3   # no broker needed
+```
+
+`--max-gap` shortens the long gaps in the file (the longest is 48 hours), so a slow replay does
+not sit idle. At `--speed 0` it sends as fast as the broker acknowledges: the full 1,516,948
+readings took 8 minutes 19 seconds on a laptop, about 3,000 a second.
+
+A four-hour excerpt around the start of the first failure is in
+[sample-data/](sample-data/), so the tests and a first look need no download.
 
 ## Planned architecture
 
@@ -54,7 +77,7 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 
 **v1 (weeks 1 to 5)**
 - [x] Dataset download with checksum; data description; failure reports as data
-- [ ] MQTT replay tool at any speed; data contract
+- [x] MQTT replay tool at any speed; data contract
 - [ ] MQTT to Kafka to TimescaleDB and Iceberg; data-quality checks
 - [ ] Anomaly detection scored against the failure reports
 - [ ] Evidence layer: anomaly episodes, similar-episode search, synthetic records
@@ -70,8 +93,11 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 ```
 python -m venv .venv
 .venv\Scripts\Activate.ps1     # Windows; source .venv/bin/activate elsewhere
-pip install -r requirements-dev.txt
-pytest -q
+pip install -r requirements-dev.txt -r requirements-ingestion.txt
+pytest -q                                          # unit tests
+
+docker compose up -d --wait
+$env:IAP_STACK = "1"; pytest -q -m integration     # against the real broker
 ```
 
 ## Data credit

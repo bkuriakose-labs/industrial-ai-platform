@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bkuriakose-labs/industrial-ai-platform/ingestion/schemas/telemetry.v1.schema.json",
+  "title": "Compressor telemetry reading, version 1",
+  "description": "One reading of all 15 signals of the MetroPT-3 air production unit, as published on MQTT. Analogue values are exactly as recorded; digital signals are 0 or 1. event_time is the source timestamp; the source states no time zone, so it is treated as UTC.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "asset_id", "event_time", "source_row",
+    "tp2", "tp3", "h1", "dv_pressure", "reservoirs", "oil_temperature", "motor_current",
+    "comp", "dv_electric", "towers", "mpg", "lps", "pressure_switch", "oil_level", "caudal_impulses"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "asset_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$" },
+    "event_time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "source_row": { "type": "integer", "minimum": 0, "description": "Index column of the source CSV, for tracing a value back to the file" },
+
+    "tp2": { "type": "number", "description": "Compressor pressure, bar" },
+    "tp3": { "type": "number", "description": "Pneumatic panel pressure, bar" },
+    "h1": { "type": "number", "description": "Pressure drop when the cyclonic separator filter discharges, bar" },
+    "dv_pressure": { "type": "number", "description": "Pressure drop when the towers discharge the air dryers, bar; zero under load" },
+    "reservoirs": { "type": "number", "description": "Reservoir pressure downstream, bar" },
+    "oil_temperature": { "type": "number", "description": "Compressor oil temperature, degrees C" },
+    "motor_current": { "type": "number", "description": "Current of one motor phase, A" },
+
+    "comp": { "enum": [0, 1], "description": "Air intake valve: 1 when there is no air intake" },
+    "dv_electric": { "enum": [0, 1], "description": "Outlet valve: 1 under load (DV_eletric in the source)" },
+    "towers": { "enum": [0, 1], "description": "Drying tower in use: 0 tower one, 1 tower two" },
+    "mpg": { "enum": [0, 1], "description": "Starts the compressor under load below 8.2 bar" },
+    "lps": { "enum": [0, 1], "description": "Pressure below 7 bar" },
+    "pressure_switch": { "enum": [0, 1], "description": "Discharge in the air-drying towers" },
+    "oil_level": { "enum": [0, 1], "description": "Oil below the expected level" },
+    "caudal_impulses": { "enum": [0, 1], "description": "Air-flow pulse output" }
+  }
+}
