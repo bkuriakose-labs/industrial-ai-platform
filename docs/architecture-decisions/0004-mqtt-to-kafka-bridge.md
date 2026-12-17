@@ -54,5 +54,5 @@ to read and test as plain code.
   1,870 a second, and the last reading was in TimescaleDB 23 s after the replay ended.
 - At the real rate of one reading every 10 s per asset, this margin is enormous. But a faster
   publisher or a slower machine could cross the limit again, so loss has to be detected
-  downstream: the planned data-quality checks will count gaps in `source_row` per asset.
+  downstream: the gap check counts holes in `source_row` per asset ([ADR 0006](0006-gap-check.md)).
 - Kafka keeps readings 7 days and rejects 30 days. Full history will live in Iceberg.

@@ -5,9 +5,9 @@ with evidence an engineer can check.
 
 > **Status: week 2 of 8.** The dataset is downloaded, verified and described. A replay tool
 > streams it over MQTT under a versioned data contract. A bridge forwards it to Kafka without
-> losing readings, and a sink stores each reading exactly once in TimescaleDB. Iceberg and
-> everything after storage in the diagram below are still to build. This README only claims
-> what the repo demonstrates.
+> losing readings, a sink stores each reading exactly once in TimescaleDB, and a check finds any
+> reading lost on the way. Iceberg and everything after storage in the diagram below are still
+> to build. This README only claims what the repo demonstrates.
 
 ## The problem
 
@@ -87,6 +87,32 @@ replay; how that was found and fixed is in
 [ADR 0004](docs/architecture-decisions/0004-mqtt-to-kafka-bridge.md). A hard kill of the sink
 mid-run also lost nothing: on restart it carried on from its last committed batch.
 
+## Checking for lost readings
+
+No component can report readings it never received, so the check looks at what was stored.
+Every reading keeps its row number from the source, which counts in steps of 10. A jump larger
+than that is a loss; a jump in time with consecutive row numbers is the machine recording nothing,
+which the source does for 909.5 hours in total
+([ADR 0006](docs/architecture-decisions/0006-gap-check.md)).
+
+```
+python -m quality.check                              # exit code 1 if anything is missing
+python -m quality.check --asset metropt3-apu --since 2020-05-01 --json
+```
+
+To test it, 300,000 readings were replayed with the bridge killed for 90 seconds; the broker
+kept 100,000 for it and dropped the rest. The check's report:
+
+```
+metropt3-apu-outage-test: FAIL
+  206,256 readings, rows 0..2,999,990 (2020-02-01T00:00:00Z to 2020-03-12T16:17:01Z); 300,000 expected from row numbers
+  missing: 93,744 readings in 1 hole; largest:
+    rows 1,265,690..2,203,120: 93,744 readings, between 2020-02-17T19:23:23Z and 2020-03-01T19:02:44Z
+  source gaps (machine recorded nothing, not a failure): 46, 96.7 h in total
+  FAIL 93,744 readings missing in 1 hole
+  FAIL 206,256 readings stored, publisher sent 300,000
+```
+
 ## Planned architecture
 
 ```mermaid
@@ -104,7 +130,8 @@ flowchart LR
 Decisions: [local-first stack](docs/architecture-decisions/0003-local-first-stack.md),
 [Claude agent with a cost cap](docs/architecture-decisions/0002-claude-investigation-agent.md),
 [MQTT to Kafka bridge](docs/architecture-decisions/0004-mqtt-to-kafka-bridge.md),
-[TimescaleDB sink](docs/architecture-decisions/0005-timescaledb-sink.md).
+[TimescaleDB sink](docs/architecture-decisions/0005-timescaledb-sink.md),
+[gap check](docs/architecture-decisions/0006-gap-check.md).
 
 ## How results will be measured
 
@@ -120,7 +147,8 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 - [x] MQTT replay tool at any speed; data contract
 - [x] MQTT to Kafka bridge: at-least-once delivery, contract checks, rejected-readings topic
 - [x] Kafka to TimescaleDB: exactly-once storage, migrations
-- [ ] Kafka to Iceberg; data-quality checks
+- [x] Data-quality check: lost readings, source gaps, freshness
+- [ ] Kafka to Iceberg; value and drift checks
 - [ ] Anomaly detection scored against the failure reports
 - [ ] Evidence layer: anomaly episodes, similar-episode search, synthetic records
 - [ ] Investigation agent with ranked causes, confidence and cited evidence; evaluation set
