@@ -5,9 +5,9 @@ with evidence an engineer can check.
 
 > **Status: week 2 of 8.** The dataset is downloaded, verified and described. A replay tool
 > streams it over MQTT under a versioned data contract. A bridge forwards it to Kafka without
-> losing readings, a sink stores each reading exactly once in TimescaleDB, and a check finds any
-> reading lost on the way. Iceberg and everything after storage in the diagram below are still
-> to build. This README only claims what the repo demonstrates.
+> losing readings, sinks store each reading exactly once in TimescaleDB and Iceberg, and a
+> check finds any reading lost on the way. Everything after storage in the diagram below is
+> still to build. This README only claims what the repo demonstrates.
 
 ## The problem
 
@@ -87,6 +87,22 @@ replay; how that was found and fixed is in
 [ADR 0004](docs/architecture-decisions/0004-mqtt-to-kafka-bridge.md). A hard kill of the sink
 mid-run also lost nothing: on restart it carried on from its last committed batch.
 
+## Full history in Iceberg
+
+A second sink keeps the complete history as an Apache Iceberg table: Parquet files in
+S3-compatible storage (RustFS locally), partitioned by machine and month, with the catalog in
+the same Postgres. It commits large batches (100,000 readings or every 5 minutes) and, like the
+TimescaleDB sink, stores each reading exactly once
+([ADR 0007](docs/architecture-decisions/0007-iceberg-history.md)).
+
+```
+python -m storage.iceberg.sink
+```
+
+Loading the full dataset from Kafka took a little over two minutes, about 12,000 readings a
+second. The table matches TimescaleDB reading for reading, in 32 MB of Parquet against 374 MB
+in TimescaleDB, and one machine-day reads back in 0.2 s.
+
 ## Checking for lost readings
 
 No component can report readings it never received, so the check looks at what was stored.
@@ -131,7 +147,8 @@ Decisions: [local-first stack](docs/architecture-decisions/0003-local-first-stac
 [Claude agent with a cost cap](docs/architecture-decisions/0002-claude-investigation-agent.md),
 [MQTT to Kafka bridge](docs/architecture-decisions/0004-mqtt-to-kafka-bridge.md),
 [TimescaleDB sink](docs/architecture-decisions/0005-timescaledb-sink.md),
-[gap check](docs/architecture-decisions/0006-gap-check.md).
+[gap check](docs/architecture-decisions/0006-gap-check.md),
+[Iceberg history](docs/architecture-decisions/0007-iceberg-history.md).
 
 ## How results will be measured
 
@@ -148,7 +165,8 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 - [x] MQTT to Kafka bridge: at-least-once delivery, contract checks, rejected-readings topic
 - [x] Kafka to TimescaleDB: exactly-once storage, migrations
 - [x] Data-quality check: lost readings, source gaps, freshness
-- [ ] Kafka to Iceberg; value and drift checks
+- [x] Kafka to Iceberg: full history, exactly once
+- [ ] Value and drift checks
 - [ ] Anomaly detection scored against the failure reports
 - [ ] Evidence layer: anomaly episodes, similar-episode search, synthetic records
 - [ ] Investigation agent with ranked causes, confidence and cited evidence; evaluation set

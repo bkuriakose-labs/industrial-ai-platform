@@ -80,7 +80,44 @@ services:
       retries: 20
     mem_limit: 768m
 
+  # S3-compatible object storage for the Iceberg warehouse (MinIO images are no longer published).
+  s3:
+    image: rustfs/rustfs:1.0.7
+    ports:
+      - "127.0.0.1:9000:9000"  # S3 API
+      - "127.0.0.1:9001:9001"  # web console
+    environment:
+      RUSTFS_ACCESS_KEY: s3-local
+      RUSTFS_SECRET_KEY: s3-local-only
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 9000"]
+      interval: 5s
+      retries: 30
+    mem_limit: 384m
+
+  s3-init:
+    image: amazon/aws-cli:2.43.3
+    depends_on:
+      s3: { condition: service_healthy }
+    environment:
+      AWS_ACCESS_KEY_ID: s3-local
+      AWS_SECRET_ACCESS_KEY: s3-local-only
+      AWS_REGION: eu-west-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for i in $$(seq 1 30); do
+          aws --endpoint-url http://s3:9000 s3api head-bucket --bucket warehouse 2>/dev/null && exit 0
+          aws --endpoint-url http://s3:9000 s3api create-bucket --bucket warehouse && exit 0
+          sleep 2
+        done
+        exit 1
+    restart: "no"
+
 volumes:
   mosquitto-data:
   kafka-data:
   timescale-data:
+  s3-data:

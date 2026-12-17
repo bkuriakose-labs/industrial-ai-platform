@@ -2,3 +2,4 @@ confluent-kafka>=2.6
 psycopg[binary]>=3.2
 jsonschema>=4.23
 fastjsonschema>=2.21
+pyiceberg[pyarrow,sql-postgres,pyiceberg-core]>=0.12

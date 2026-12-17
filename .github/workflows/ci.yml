@@ -35,7 +35,7 @@ jobs:
       - run: pip install -r requirements-dev.txt -r requirements-ingestion.txt -r requirements-storage.txt
       - name: Start stack
         run: docker compose up -d --wait
-      - name: Integration tests (Mosquitto, Kafka, TimescaleDB)
+      - name: Integration tests (Mosquitto, Kafka, TimescaleDB, Iceberg)
         env:
           IAP_STACK: "1"
         run: pytest -q -m integration
