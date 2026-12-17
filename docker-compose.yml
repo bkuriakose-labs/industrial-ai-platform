@@ -51,13 +51,22 @@ services:
       kafka: { condition: service_healthy }
     entrypoint: ["/bin/sh", "-c"]
     # Readings are keyed by asset, so each asset's readings stay in order on one partition.
-    # Kafka keeps them 7 days; Iceberg will hold the full history.
+    # Kafka keeps them 7 days; Iceberg holds the full history.
+    # It stays up after creating the topics and turns healthy only then, so that
+    # `docker compose up --wait` returns once the topics exist. (A setup container that exits
+    # counts as a failure to --wait.)
     command:
       - |
         set -e
         topics="/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --replication-factor 1"
         $$topics --topic telemetry.readings.v1 --partitions 3 --config retention.ms=604800000
         $$topics --topic telemetry.rejected.v1 --partitions 1 --config retention.ms=2592000000
+        touch /tmp/ready
+        while true; do sleep 3600; done
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 2s
+      retries: 90
     restart: "no"
     mem_limit: 512m
 
@@ -106,15 +115,23 @@ services:
       AWS_SECRET_ACCESS_KEY: s3-local-only
       AWS_REGION: eu-west-1
     entrypoint: ["/bin/sh", "-c"]
+    # Like kafka-init: healthy once the bucket exists, then idle, so --wait covers it.
     command:
       - |
         for i in $$(seq 1 30); do
-          aws --endpoint-url http://s3:9000 s3api head-bucket --bucket warehouse 2>/dev/null && exit 0
-          aws --endpoint-url http://s3:9000 s3api create-bucket --bucket warehouse && exit 0
+          aws --endpoint-url http://s3:9000 s3api head-bucket --bucket warehouse 2>/dev/null && break
+          aws --endpoint-url http://s3:9000 s3api create-bucket --bucket warehouse && break
           sleep 2
         done
-        exit 1
+        aws --endpoint-url http://s3:9000 s3api head-bucket --bucket warehouse || exit 1
+        touch /tmp/ready
+        while true; do sleep 3600; done
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 2s
+      retries: 90
     restart: "no"
+    mem_limit: 128m
 
 volumes:
   mosquitto-data:
