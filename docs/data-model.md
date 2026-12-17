@@ -22,6 +22,19 @@ Intervals between rows: 10 s for 88%, 9 s for 8%, 11 to 13 s for most of the res
 331 gaps longer than a minute, 909.5 hours in total, the longest 48 hours. Timestamps never go
 backwards. No time zone is stated.
 
+### Faults in the recorded values
+
+Found by `python -m quality.values` and confirmed in the raw CSV
+([ADR 0008](architecture-decisions/0008-value-checks.md)):
+
+- Nine frozen stretches, 50,864 readings (3.4%), about 170 hours: all seven analogue signals
+  repeat their last values while timestamps keep moving. The longest runs 62 hours, from
+  2020-06-22 15:06 to 2020-06-25 05:08. One ends 18 minutes after failure 1 starts.
+- `Caudal_impulses` reads 0 from 2020-03-01 to 2020-03-11 and 1 almost always otherwise:
+  most likely a dead sensor.
+- `Oil_level`, 1 nearly all the time until late July, is mostly 0 from 2020-08-05 to
+  2020-08-24. Whether the oil was low or the sensor failed, the file cannot say.
+
 ### Signals
 
 | Column | Kind | Unit | Meaning (from the dataset description) |

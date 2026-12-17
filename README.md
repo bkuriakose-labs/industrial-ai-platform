@@ -5,8 +5,9 @@ with evidence an engineer can check.
 
 > **Status: week 2 of 8.** The dataset is downloaded, verified and described. A replay tool
 > streams it over MQTT under a versioned data contract. A bridge forwards it to Kafka without
-> losing readings, sinks store each reading exactly once in TimescaleDB and Iceberg, and a
-> check finds any reading lost on the way. Everything after storage in the diagram below is
+> losing readings, sinks store each reading exactly once in TimescaleDB and Iceberg, and
+> checks find any reading lost on the way and any value that cannot be believed, including
+> nine frozen stretches in the source itself. Everything after storage in the diagram below is
 > still to build. This README only claims what the repo demonstrates.
 
 ## The problem
@@ -129,6 +130,45 @@ metropt3-apu-outage-test: FAIL
   FAIL 206,256 readings stored, publisher sent 300,000
 ```
 
+## Checking the values
+
+Every reading can arrive and still be wrong. The value check looks for broken measurements:
+values a sensor cannot report, a feed that repeats itself, a pressure sensor that no longer
+reads zero at rest or disagrees with its twin, and status sensors that suddenly behave
+differently from the weeks before. It leaves alone what the machine does: an air leak changes
+pressures and valves, and finding that is anomaly detection's job
+([ADR 0008](docs/architecture-decisions/0008-value-checks.md)).
+
+```
+python -m quality.values                             # exit code 1 if a measurement is broken
+python -m quality.values --since 2020-08-01 --record # store findings for later stages
+```
+
+On the real data it finds faults that are in the published file:
+
+```
+metropt3-apu: FAIL (4 warnings)
+  1,516,948 readings (2020-02-01T00:00:00Z to 2020-09-01T03:59:50Z)
+  range: ok, values within physical limits
+  frozen: FAIL 9 stretches, 50,864 readings
+    2020-06-22T15:06:11Z to 2020-06-25T05:08:35Z: all analogue signals unchanged for 18,515 readings (62.0 h)
+    2020-05-26T09:19:26Z to 2020-05-28T03:16:28Z: all analogue signals unchanged for 12,449 readings (42.0 h)
+    2020-04-20T04:49:07Z to 2020-04-21T01:16:52Z: all analogue signals unchanged for 6,110 readings (20.5 h)
+    2020-06-12T02:01:46Z to 2020-06-12T17:06:06Z: all analogue signals unchanged for 4,502 readings (15.1 h)
+    2020-04-17T09:20:33Z to 2020-04-18T00:18:07Z: all analogue signals unchanged for 4,470 readings (15.0 h)
+  tp2_zero: ok, TP2 reads about 0 at rest
+  tp3_vs_reservoirs: ok, TP3 and Reservoirs agree
+  status_shift: WARN 4 stretches, 211,581 readings
+    2020-03-01T04:00:09Z to 2020-03-11T23:59:55Z: caudal_impulses on 1% of the time, usually 100%
+    2020-08-05T08:23:01Z to 2020-08-14T19:51:06Z: oil_level on 4% of the time, usually 100%
+    2020-08-18T00:00:00Z to 2020-08-24T23:50:34Z: oil_level on 11% of the time, usually 100%
+    2020-07-30T00:00:06Z to 2020-07-30T23:41:43Z: oil_level on 32% of the time, usually 100%
+```
+
+The frozen stretches matter beyond tidiness: one ends 18 minutes after the first reported
+failure starts, another 44 hours before the second. A detector would fire on them and seem to
+predict both, so they are recorded and left out of detection and scoring.
+
 ## Planned architecture
 
 ```mermaid
@@ -148,7 +188,8 @@ Decisions: [local-first stack](docs/architecture-decisions/0003-local-first-stac
 [MQTT to Kafka bridge](docs/architecture-decisions/0004-mqtt-to-kafka-bridge.md),
 [TimescaleDB sink](docs/architecture-decisions/0005-timescaledb-sink.md),
 [gap check](docs/architecture-decisions/0006-gap-check.md),
-[Iceberg history](docs/architecture-decisions/0007-iceberg-history.md).
+[Iceberg history](docs/architecture-decisions/0007-iceberg-history.md),
+[value checks](docs/architecture-decisions/0008-value-checks.md).
 
 ## How results will be measured
 
@@ -166,7 +207,7 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 - [x] Kafka to TimescaleDB: exactly-once storage, migrations
 - [x] Data-quality check: lost readings, source gaps, freshness
 - [x] Kafka to Iceberg: full history, exactly once
-- [ ] Value and drift checks
+- [x] Value checks: frozen feeds, physical limits, sensor drift, status changes
 - [ ] Anomaly detection scored against the failure reports
 - [ ] Evidence layer: anomaly episodes, similar-episode search, synthetic records
 - [ ] Investigation agent with ranked causes, confidence and cited evidence; evaluation set
