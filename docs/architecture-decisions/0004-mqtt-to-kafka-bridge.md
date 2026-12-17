@@ -24,7 +24,7 @@ to read and test as plain code.
 - **Fail fast.** If Kafka cannot store a reading within 60 s, or the MQTT connection drops, the
   bridge stops with exit code 1 instead of retrying in place. Its MQTT session is persistent
   (`clean_session=False`), so Mosquitto keeps readings for it until it is back: up to 100,000
-  readings or 64 MB, then the oldest are dropped. Restarting is the supervisor's job.
+  readings or 64 MB; after that, new readings are dropped until the bridge catches up. Restarting is the supervisor's job.
 - **Order.** Kafka messages are keyed by `asset_id`, so one machine's readings stay on one
   partition in the order they arrived.
 - **Contract checks at the door.** Each message is validated against
