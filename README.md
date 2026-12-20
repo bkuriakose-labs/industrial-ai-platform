@@ -9,7 +9,8 @@ with evidence an engineer can check.
 > checks find any reading lost on the way and any value that cannot be believed, including
 > nine frozen stretches in the source itself. A detector warns of one of the four reported
 > failures 7.5 hours ahead and catches the others as they start, and each alert gets a package
-> of evidence to cite. The agent and the dashboard in the diagram below are still to build.
+> of evidence. A rule-based investigator turns that into ranked causes and an urgency, with
+> sources. The Claude agent and the dashboard in the diagram below are still to build.
 > This README only claims what the repo demonstrates.
 
 ## The problem
@@ -222,6 +223,25 @@ otherwise. Nothing that happened later can slip into an investigation.
 The manual, work orders and parts list in [synthetic-data/](synthetic-data/) are invented. They
 let the agent cite documents; they cannot show that a diagnosis is right.
 
+## Investigating an alert
+
+A set of rules reads the package and answers with ranked causes, how urgent it is, what to check
+and what is not known. Every statement cites items from the package, and an answer that cites
+anything else is refused ([ADR 0011](docs/architecture-decisions/0011-rule-based-investigator.md)).
+
+```
+python -m investigation.run --alert 2020-07-15T07:00
+python -m investigation.run --all --record           # every alert, at 0, 1, 2 and 4 hours
+```
+
+Three of the four reported failures were told to stop within two hours of the alert. The fourth,
+a slow leak, got "inspect within 24 hours", and failed 7.5 hours later. Of the 16 alerts without a
+report, two were told to stop for good. Both lasted more than 11 hours.
+
+The rules were written after looking at these failures, so this is not a blind test. The reports
+do not say where the air escaped, so the named causes cannot be checked. The rules are the
+baseline that a Claude agent will have to beat.
+
 ## Planned architecture
 
 ```mermaid
@@ -244,7 +264,8 @@ Decisions: [local-first stack](docs/architecture-decisions/0003-local-first-stac
 [Iceberg history](docs/architecture-decisions/0007-iceberg-history.md),
 [value checks](docs/architecture-decisions/0008-value-checks.md),
 [anomaly detection](docs/architecture-decisions/0009-anomaly-detection.md),
-[evidence packages](docs/architecture-decisions/0010-evidence-packages.md).
+[evidence packages](docs/architecture-decisions/0010-evidence-packages.md),
+[rule-based investigator](docs/architecture-decisions/0011-rule-based-investigator.md).
 
 ## How results will be measured
 
@@ -265,7 +286,8 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 - [x] Value checks: frozen feeds, physical limits, sensor drift, status changes
 - [x] Anomaly detection scored against the failure reports
 - [x] Evidence layer: anomaly episodes, similar-episode search, synthetic records
-- [ ] Investigation agent with ranked causes, confidence and cited evidence; evaluation set
+- [x] Rule-based investigator: ranked causes, confidence, cited evidence, urgency
+- [ ] Claude investigator, compared with the rules on the same packages
 - [ ] Dashboard, demo video
 
 **v2 (weeks 6 to 8)**

@@ -47,8 +47,8 @@ def _values(row: np.ndarray) -> dict[str, float | None]:
     return {name: _num(v) for name, v in zip(SIGNALS, row, strict=True)}
 
 
-def known_scores(conn, asset: str, as_of: datetime) -> Scores:
-    s = hourly(read_buckets(conn, asset))
+def known_scores(buckets: np.ndarray, as_of: datetime) -> Scores:
+    s = hourly(buckets)
     known = s.time <= as_of.timestamp()
     return score(Signals(s.time[known], s.values[known]))
 
@@ -68,13 +68,23 @@ def record_item(r: Record) -> dict:
         "provenance": r.provenance,
         "kind": r.kind,
         "date": r.known_from.strftime("%Y-%m-%d") if r.known_from else None,
+        "signals": list(r.signals),
         "title": r.title,
         "body": r.body,
     }
 
 
-def build(conn, asset: str, alert: datetime, as_of: datetime | None = None) -> dict:
-    """The evidence package for the alert that started at `alert`."""
+def build(
+    conn,
+    asset: str,
+    alert: datetime,
+    as_of: datetime | None = None,
+    buckets: np.ndarray | None = None,
+) -> dict:
+    """The evidence package for the alert that started at `alert`.
+
+    `buckets` saves reading the history again when building many packages.
+    """
     rows = conn.execute(
         "SELECT starts, ends, evidence FROM detection.alerts "
         "WHERE asset_id = %s AND detector = %s ORDER BY starts",
@@ -87,7 +97,7 @@ def build(conn, asset: str, alert: datetime, as_of: datetime | None = None) -> d
     if as_of < alert:
         raise ValueError("as_of is before the alert")
     start, now = alert.timestamp(), as_of.timestamp()
-    s = known_scores(conn, asset, as_of)
+    s = known_scores(read_buckets(conn, asset) if buckets is None else buckets, as_of)
 
     fired = {
         name: e for name, e in current[2].items() if datetime.fromisoformat(e["first_at"]) <= as_of
