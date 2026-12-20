@@ -31,6 +31,11 @@ from storage.timescale.migrate import dsn
 
 PAGE = Path(__file__).with_name("page.html")
 MARK = "__DATA__"
+POLICY = "script-src 'unsafe-inline'"
+# Cloudflare adds this script to pages it hosts; it reports to the site itself or to Cloudflare.
+COUNTER = (
+    " https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com"
+)
 AROUND = 24 * 3600  # seconds drawn on each side of an alert
 
 
@@ -127,12 +132,16 @@ def collect(conn, asset: str) -> dict:
     }
 
 
-def render(data: dict) -> str:
+def render(data: dict, visit_counter: bool = False) -> str:
     """Put the data into the page. '<' is escaped, so no text can end the script element."""
     text = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     page = PAGE.read_text(encoding="utf-8")
     if page.count(MARK) != 1:
         raise ValueError(f"{PAGE.name} must contain {MARK} once")
+    if visit_counter:
+        if page.count(POLICY) != 1:
+            raise ValueError(f"{PAGE.name} must contain its script policy once")
+        page = page.replace(POLICY, POLICY + COUNTER)
     return page.replace(MARK, text)
 
 
@@ -145,6 +154,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dsn", default=dsn(), help="PostgreSQL URL (or set TIMESCALE_DSN)")
     p.add_argument("--asset", default=ASSET)
     p.add_argument("--out", type=Path, default=Path("build/dashboard.html"))
+    p.add_argument(
+        "--visit-counter",
+        action="store_true",
+        help="for a copy hosted on Cloudflare: let its visit counter run",
+    )
     a = p.parse_args(argv)
     with psycopg.connect(a.dsn) as conn:
         try:
@@ -153,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
             print(e, file=sys.stderr)
             return 1
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text(render(data), encoding="utf-8", newline="\n")
+    a.out.write_text(render(data, a.visit_counter), encoding="utf-8", newline="\n")
     print(f"{a.out}: {len(data['alerts'])} alerts, {a.out.stat().st_size / 1024:.0f} KB")
     return 0
 

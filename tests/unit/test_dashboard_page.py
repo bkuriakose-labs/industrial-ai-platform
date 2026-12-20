@@ -30,3 +30,10 @@ def test_series_keep_holes_as_holes():
     assert len(out["load"]) == 289
     assert out["load"][middle : middle + 3] == [0.5, None, 1.0]
     assert out["leak"][middle] is None and out["dryer"][middle + 2] == 1.5
+
+
+def test_only_the_hosted_copy_lets_the_visit_counter_run():
+    assert "cloudflareinsights" not in render({})
+    hosted = render({}, visit_counter=True)
+    assert "script-src 'unsafe-inline' https://static.cloudflareinsights.com;" in hosted
+    assert "default-src 'none'" in hosted

@@ -13,7 +13,8 @@ is seven months of history that no longer changes, and the laptop this runs on h
 data inside.
 
 - **No server.** The file opens with a double click and can be hosted anywhere for free. It makes
-  no network requests, and its content policy forbids them. Streamlit or Grafana would add a
+  no network requests, and its content policy forbids them. The
+  public copy is built with `--visit-counter`, which lets Cloudflare's visit counter through. Streamlit or Grafana would add a
   service to run, and Grafana does not fit an answer with citations.
 - **Answers are computed again at every build**, so the page cannot show an old answer next to
   new evidence.
