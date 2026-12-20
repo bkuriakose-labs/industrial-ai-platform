@@ -251,7 +251,7 @@ python -m dashboard.build                           # writes build/dashboard.htm
 
 ![An alert with its urgency, likely cause and signals](docs/images/dashboard.png)
 
-One file, no server. Pick an alert and a moment, and the page shows the answer and the signals as
+**[Try it live](https://bkuriakose.dev/demo/compressor-alerts)**. One file, no server. Pick an alert and a moment, and the page shows the answer and the signals as
 they stood then, with a link from every statement to its source. What happened next stays hidden
 until you ask for it ([ADR 0012](docs/architecture-decisions/0012-dashboard-as-one-file.md)).
 

@@ -18,7 +18,7 @@ def test_text_in_the_data_cannot_end_the_script():
 def test_the_page_loads_nothing_and_never_writes_markup():
     page = PAGE.read_text(encoding="utf-8")
     assert "default-src 'none'" in page
-    assert not re.search(r'(src|href)="(?!data:)', page)
+    assert not re.search(r'src="|<link[^>]*href="(?!data:)|@import|url\(', page)
     assert "innerHTML" not in page and "insertAdjacentHTML" not in page
 
 

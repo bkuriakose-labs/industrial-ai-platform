@@ -6,6 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
 <link rel="icon" href="data:,">
 <title>Compressor alerts</title>
+<meta name="description" content="Alerts on a metro train's air compressor: how urgent each one is, the likely cause, and the evidence behind the answer.">
 <style>
 :root {
   color-scheme: light;
@@ -41,6 +42,7 @@ p { margin: 0; }
 .tile b { display: block; font-size: 26px; font-weight: 600; line-height: 1.25; }
 .cols { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
 button { font: inherit; color: inherit; background: none; border: 1px solid var(--ring); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+a { color: inherit; }
 #theme { white-space: nowrap; }
 button:hover { background: var(--wash); }
 :focus-visible { outline: 2px solid var(--line); outline-offset: 1px; }
@@ -88,7 +90,8 @@ footer { margin-top: 16px; }
 <body>
 <main>
   <header>
-    <div><h1>Compressor alerts</h1><p class="soft" id="about"></p></div>
+    <div><h1>Compressor alerts</h1><p class="soft" id="about"></p>
+      <p class="soft"><a href="https://github.com/bkuriakose-labs/industrial-ai-platform">How it works, and the code</a></p></div>
     <button id="theme" type="button">Dark / light</button>
   </header>
   <div class="tiles" id="tiles"></div>
