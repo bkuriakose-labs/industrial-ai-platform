@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 
 from detection.detector import DETECTOR
@@ -31,6 +32,21 @@ def answer(package: dict) -> dict:
     if wrong := problems(package, result):
         raise ValueError(f"{package['alert']['id']}: " + "; ".join(wrong))
     return result
+
+
+def answers(conn, asset: str, buckets) -> Iterator[tuple[datetime, datetime, list]]:
+    """Every stored alert: (start, end, one (hours, package, answer) per age)."""
+    stored = conn.execute(
+        "SELECT starts, ends FROM detection.alerts "
+        "WHERE asset_id = %s AND detector = %s ORDER BY starts",
+        (asset, DETECTOR),
+    ).fetchall()
+    for start, end in stored:
+        steps = []
+        for h in AGES:
+            package = build(conn, asset, start, start + timedelta(hours=h), buckets)
+            steps.append((h, package, answer(package)))
+        yield start, end, steps
 
 
 def record(conn, asset: str, alert: datetime, as_of: datetime, result: dict) -> None:
@@ -104,25 +120,18 @@ def main(argv: list[str] | None = None) -> int:
                 record(conn, a.asset, a.alert, a.as_of or a.alert, result)
             sys.stdout.write(render(package, result))
             return 0
-        buckets, rows = read_buckets(conn, a.asset), []
-        stored = conn.execute(
-            "SELECT starts, ends FROM detection.alerts "
-            "WHERE asset_id = %s AND detector = %s ORDER BY starts",
-            (a.asset, DETECTOR),
-        ).fetchall()
-        for start, end in stored:
-            answers = []
-            for h in AGES:
-                as_of = start + timedelta(hours=h)
-                result = answer(build(conn, a.asset, start, as_of, buckets))
-                answers.append(result)
-                if a.record:
-                    record(conn, a.asset, start, as_of, result)
+        rows = []
+        for start, end, steps in answers(conn, a.asset, read_buckets(conn, a.asset)):
+            if a.record:
+                for h, _, result in steps:
+                    record(conn, a.asset, start, start + timedelta(hours=h), result)
             # Judged with hindsight, unlike everything the investigator saw.
             happened = outcome(
                 a.asset, start.timestamp(), end.timestamp(), datetime.max.replace(tzinfo=end.tzinfo)
             )
-            rows.append((start, (end - start).total_seconds() / 3600, happened, answers))
+            rows.append(
+                (start, (end - start).total_seconds() / 3600, happened, [x[2] for x in steps])
+            )
         sys.stdout.write(triage(rows))
     return 0
 

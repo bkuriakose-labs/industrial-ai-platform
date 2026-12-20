@@ -1,11 +1,14 @@
 """The investigator against a real TimescaleDB. Needs ``docker compose up``."""
 
+import json
 import os
+import re
 import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from dashboard.build import main as dashboard
 from detection.detector import Alert
 from detection.run import record
 from evidence.records import load, synthetic_records
@@ -76,3 +79,22 @@ def test_one_alert_is_explained_with_its_sources(asset, capsys):
     assert "Take the unit out of service" in out and "[SIG-dryer, TIMELINE, MAN-03]" in out
     assert main(["--asset", asset, "--alert", "2020-03-31T07:30"]) == 1
     assert "no alert" in capsys.readouterr().err
+
+
+def test_the_dashboard_holds_every_answer_and_every_source_it_cites(asset, tmp_path, capsys):
+    out = tmp_path / "new" / "dashboard.html"
+    assert dashboard(["--asset", asset, "--out", str(out)]) == 0
+    text = re.search(r'id="data">(.*?)</script>', out.read_text(encoding="utf-8"), re.S).group(1)
+    data = json.loads(text)
+    assert data["failures"] == []  # the reports are about another machine
+    [alert] = data["alerts"]
+    assert [a["result"]["urgency"] for a in alert["ages"]][-1] == "stop"
+    for age in alert["ages"]:
+        shown = {"TIMELINE", *age["records"]}
+        shown |= {i["id"] for k in ("signals", "data_quality", "episodes") for i in age[k]}
+        r = age["result"]
+        for item in [*r["causes"], r["urgency_reason"], *r["checks"]]:
+            assert set(item["evidence"]) <= shown
+        assert set(age["records"]) <= set(data["records"])
+    assert dashboard(["--asset", "no-such-unit", "--out", str(out)]) == 1
+    assert "detection.run --record" in capsys.readouterr().err

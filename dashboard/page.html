@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,">
+<title>Compressor alerts</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #fff; --ink: #191919; --ink-2: #666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --ring: rgba(11,11,11,.10); --line: #257de0; --wash: rgba(37,125,224,.10); --later: #a3a3a3;
+  --stop: #dc3c3d; --inspect: #fbb315; --watch: #8a8a8a; --frozen: #a3a3a3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --ring: rgba(255,255,255,.10); --line: #338ced; --wash: rgba(51,140,237,.14); --later: #757575;
+    --frozen: #757575;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747;
+  --ring: rgba(255,255,255,.10); --line: #338ced; --wash: rgba(51,140,237,.14); --later: #757575;
+  --frozen: #757575;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1280px; margin: 0 auto; padding: 20px 20px 48px; }
+header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+h3 { font-size: 14px; margin: 18px 0 6px; }
+p { margin: 0; }
+.soft { color: var(--ink-2); font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 16px; min-width: 0; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 12px; }
+.tile b { display: block; font-size: 26px; font-weight: 600; line-height: 1.25; }
+.cols { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--ring); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+#theme { white-space: nowrap; }
+button:hover { background: var(--wash); }
+:focus-visible { outline: 2px solid var(--line); outline-offset: 1px; }
+button[aria-pressed="true"] { background: var(--wash); border-color: var(--line); font-weight: 600; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list button { display: grid; grid-template-columns: 1fr auto; width: 100%; text-align: left; border-color: transparent; padding: 6px 8px; gap: 0 8px; }
+.list button[aria-pressed="true"] { border-color: var(--line); }
+.list .soft { grid-column: 1 / -1; font-weight: 400; }
+.urg { white-space: nowrap; font-size: 13px; }
+.urg svg { width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 14px; }
+.bar label { margin-left: auto; font-size: 13px; }
+.verdict { font-size: 19px; font-weight: 600; }
+.verdict svg { width: 15px; height: 15px; margin-right: 8px; }
+.cause { border-top: 1px solid var(--grid); padding: 8px 0; }
+.cause:first-child { border-top: 0; padding-top: 0; }
+.cite { font: 12px/1.4 ui-monospace, Consolas, monospace; padding: 0 5px; margin: 0 4px 0 0; color: var(--ink-2); }
+ul.plain { margin: 0; padding-left: 18px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.tag { font-size: 12px; color: var(--ink-2); border: 1px solid var(--ring); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+details { border-top: 1px solid var(--grid); padding: 7px 0; }
+summary { cursor: pointer; }
+details > :not(summary) { margin: 6px 0 4px 16px; }
+table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+.scroll { overflow-x: auto; }
+svg.plot { display: block; width: 100%; }
+svg text { fill: var(--ink-2); font-size: 12px; }
+svg text.name { fill: var(--ink); }
+.flash { outline: 2px solid var(--line); outline-offset: 3px; border-radius: 4px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 7px 10px; font-size: 13px; z-index: 5; max-width: 260px; }
+#tip b { font-weight: 600; }
+#tip[hidden] { display: none; }
+footer { margin-top: 16px; }
+@media (max-width: 900px) {
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .split { grid-template-columns: 1fr; }
+  #alerts { max-height: 330px; overflow: auto; }
+  .bar label { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Compressor alerts</h1><p class="soft" id="about"></p></div>
+    <button id="theme" type="button">Dark / light</button>
+  </header>
+  <div class="tiles" id="tiles"></div>
+  <section class="card"><h2>The whole record</h2><div id="overview"></div></section>
+  <div class="cols">
+    <section class="card" id="alerts" aria-label="Alerts"></section>
+    <section class="card" id="detail" aria-label="Selected alert"></section>
+  </div>
+  <footer class="soft" id="foot"></footer>
+</main>
+<div id="tip" hidden></div>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+
+// All text goes in as text nodes, never as markup.
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.flat().filter(k => k != null && k !== false && k !== ""));
+  return e;
+}
+function svg(tag, attrs, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const two = n => String(n).padStart(2, "0");
+const day = t => { const d = new Date(t * 1000); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+const when = t => { const d = new Date(t * 1000); return `${day(t)} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`; };
+const capital = s => s[0].toUpperCase() + s.slice(1);
+const lasted = a => {
+  const h = (a.ends - a.starts) / 3600;
+  return h < 0.2 ? "10 minutes or less" : h < 1 ? `${Math.round(h * 60)} minutes` : `${h.toFixed(1)} h`;
+};
+const NAMES = ["load", "leak", "dryer"];
+const SIGNAL = {
+  load: { name: "Time spent compressing", unit: "% of the hour", said: "compressing", show: v => `${Math.round(v * 100)}%` },
+  leak: { name: "Pressure lost at rest", unit: "mbar/s", said: "mbar/s lost at rest", show: v => v.toFixed(1), floor: 5 },
+  dryer: { name: "Pressure in the dryer line under load", unit: "bar", said: "bar in the dryer line", show: v => v.toFixed(2), floor: 1 },
+};
+const SHORT = { stop: "Stop", inspect_24h: "Inspect", watch: "Watch" };
+
+function icon(u) { // the shape carries the meaning as well as the colour
+  const s = svg("svg", { viewBox: "0 0 12 12", "aria-hidden": "true" });
+  s.append(u === "stop" ? svg("rect", { x: 1, y: 1, width: 10, height: 10, rx: 1.5, fill: "var(--stop)" })
+    : u === "inspect_24h" ? svg("path", { d: "M6 .8 11.6 11H.4Z", fill: "var(--inspect)" })
+    : svg("circle", { cx: 6, cy: 6, r: 4, fill: "none", stroke: "var(--watch)", "stroke-width": 2 }));
+  return s;
+}
+
+function tip(at, rows) {
+  const t = $("tip");
+  if (!rows) { t.hidden = true; return; }
+  t.replaceChildren(...rows.map(([value, label]) => el("div", {}, el("b", {}, value), label ? ` ${label}` : "")));
+  t.hidden = false;
+  const x = Math.min(at.clientX + 14, innerWidth - t.offsetWidth - 8);
+  const below = at.clientY + 14 + t.offsetHeight <= innerHeight;
+  t.style.left = `${Math.max(8, x)}px`;
+  t.style.top = `${below ? at.clientY + 14 : at.clientY - t.offsetHeight - 10}px`;
+}
+function hover(mark, rows) {
+  mark.addEventListener("pointermove", e => tip(e, rows));
+  mark.addEventListener("pointerleave", () => tip());
+  mark.addEventListener("focus", () => { const b = mark.getBoundingClientRect(); tip({ clientX: b.right, clientY: b.bottom }, rows); });
+  mark.addEventListener("blur", () => tip());
+}
+
+let current, age = 0, after = false;
+
+function tiles() {
+  const judged = D.alerts.filter(a => !a.tuning), n = D.failures.length;
+  const ahead = D.failures.filter(f => f.lead_hours > 0);
+  const stopped = judged.filter(a => a.reported && a.ages.some(g => g.hours <= 2 && g.result.urgency === "stop"));
+  $("tiles").replaceChildren(...[
+    ["Alerts", D.alerts.length, `${D.alerts.length - judged.length} of them in the weeks used for tuning`],
+    ["Failures warned ahead", `${ahead.length} of ${n}`, ahead.map(f => `failure ${f.number}, ${f.lead_hours} h before`).join("; ")],
+    ["Failures told to stop", `${stopped.length} of ${n}`, "within 2 hours of the alert"],
+    ["False alarms a week", (D.false_alarms / D.weeks).toFixed(2), `${D.false_alarms} in ${D.weeks} weeks of data after tuning`],
+  ].map(([label, value, note]) => el("div", { className: "card tile" }, el("span", {}, label), el("b", {}, String(value)), el("span", { className: "soft" }, note))));
+}
+
+function overview() {
+  const box = $("overview"), W = Math.max(box.clientWidth, 300), left = 118, right = 8, H = 126;
+  const x = t => left + (t - D.from) / (D.to - D.from) * (W - left - right);
+  const s = svg("svg", { class: "plot", viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": "Failures, alerts and frozen data over time" });
+  const first = new Date(D.from * 1000);
+  for (let m = first.getUTCMonth(); ; m++) {
+    const t = Date.UTC(first.getUTCFullYear(), m, 1) / 1000;
+    if (t > D.to - 2 * 86400) break;
+    const at = Math.max(x(t), left);
+    s.append(svg("line", { x1: at, x2: at, y1: 4, y2: 104, stroke: "var(--grid)" }), svg("text", { x: at + 2, y: 120 }, MONTHS[m % 12]));
+  }
+  const wide = (a, b, least) => Math.max(x(b) - x(a), least);
+  const bar = (a, b, y, fill) => svg("rect", { x: x(a), y, width: wide(a, b, 4), height: 16, rx: 2, fill });
+  [["Failure reports", 8], ["Alerts", 42], ["Frozen data", 76]].forEach(([name, y]) => s.append(svg("text", { x: 0, y: y + 13, class: "name" }, name)));
+  for (const f of D.failures) {
+    const r = bar(f.starts, f.ends, 8, "var(--stop)");
+    hover(r, [[`Failure ${f.number}`, "reported by the operator"], [`${when(f.starts)} to ${when(f.ends)}`]]);
+    s.append(r);
+  }
+  for (const [a, b] of D.frozen) {
+    const r = bar(a, b, 76, "var(--frozen)");
+    hover(r, [["Frozen sensor feed"], [`${when(a)} to ${when(b)}`]]);
+    s.append(r);
+  }
+  for (const a of D.alerts) {
+    const w = wide(a.starts, a.ends, 4), at = x(a.starts);
+    const g = svg("g", { tabindex: 0, role: "button", "aria-label": `Alert ${when(a.starts)}`, "data-key": `o-${a.id}`, style: "cursor:pointer" });
+    if (a === current) g.append(svg("path", { d: `M${at + w / 2 - 5} 32h10l-5 7Z`, fill: "var(--ink)" }));
+    g.append(bar(a.starts, a.ends, 42, "var(--line)"), svg("rect", { x: at - 4, y: 36, width: w + 8, height: 28, fill: "transparent" }));
+    hover(g, [[when(a.starts), `alert, ${lasted(a)}`], [a.reported ? "Failure reported" : "No failure reported"]]);
+    g.addEventListener("click", () => choose(a));
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(a); } });
+    s.append(g);
+  }
+  box.replaceChildren(s);
+}
+
+function alerts() {
+  const h = D.hours[age];
+  $("alerts").replaceChildren(
+    el("h2", {}, `Alerts, ${h ? `${h} h after each fired` : "as each fired"}`),
+    el("p", { className: "soft", style: "margin-bottom:8px" }, "Durations and failure reports are hindsight."),
+    el("ul", { className: "list" }, D.alerts.map(a => {
+      const u = a.ages[age].result.urgency;
+      return el("li", {}, el("button", { type: "button", "aria-pressed": String(a === current), "data-key": `l-${a.id}`, onclick: () => choose(a) },
+        el("span", {}, when(a.starts)), el("span", { className: "urg" }, icon(u), SHORT[u]),
+        el("span", { className: "soft" }, [lasted(a), a.reported && "failure reported", a.tuning && "tuning weeks"].filter(Boolean).join(" · "))));
+    })));
+}
+
+const cite = ids => ids.map(id => el("button", { type: "button", className: "cite", title: "Show the source", onclick: () => jump(id) }, id));
+function jump(id) {
+  const e = $(`ev-${id}`);
+  if (!e) return;
+  if (e.tagName === "DETAILS") e.open = true;
+  e.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  e.classList.add("flash");
+  setTimeout(() => e.classList.remove("flash"), 1600);
+}
+
+function nice(top) {
+  const p = 10 ** Math.floor(Math.log10(top));
+  return [1, 2, 5, 10].map(m => m * p).find(v => v >= top);
+}
+
+function charts(a, g) {
+  const box = $("charts"), W = Math.max(box.clientWidth, 280), left = 46, right = 10, P = 96, base = 8 + P;
+  const n = a.series.load.length, fired = (n - 1) / 2, now = fired + g.hours * 3600 / D.step;
+  const last = after ? n - 1 : now, zero = a.starts - D.around;
+  const x = i => left + i / (n - 1) * (W - left - right), cross = [], dots = [];
+  const parts = NAMES.map((name, k) => {
+    const S = SIGNAL[name], v = a.series[name], sig = g.signals.find(s => s.signal === name), axis = k === 2;
+    const top = name === "load" ? 1 : nice(Math.max(S.floor, ...v.slice(0, last + 1).map(q => q || 0)));
+    const y = q => base - Math.max(q, 0) / top * P, H = base + (axis ? 26 : 8);
+    const s = svg("svg", { class: "plot", viewBox: `0 0 ${W} ${H}`, height: H, "aria-hidden": "true" });
+    for (const q of [0, top / 2, top]) s.append(
+      svg("line", { x1: left, x2: W - right, y1: y(q), y2: y(q), stroke: q ? "var(--grid)" : "var(--axis)" }),
+      svg("text", { x: left - 6, y: y(q) + 4, "text-anchor": "end" }, name === "load" ? `${q * 100}%` : String(q)));
+    if (after) for (const f of D.failures) {
+      const p = Math.max((f.starts - zero) / D.step, 0), r = Math.min((f.ends - zero) / D.step, n - 1);
+      if (r <= 0 || p >= n - 1) continue;
+      s.append(svg("rect", { x: x(p), y: 8, width: x(r) - x(p), height: P, fill: "var(--stop)", opacity: .14 }));
+    }
+    if (sig.usual != null) s.append(svg("line", { x1: left, x2: W - right, y1: y(sig.usual), y2: y(sig.usual), stroke: "var(--ink-2)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
+    const path = (from, to) => {
+      let d = "", pen = false;
+      for (let i = from; i <= to; i++) {
+        if (v[i] == null) { pen = false; continue; }
+        d += `${pen ? "L" : "M"}${x(i).toFixed(1)} ${y(v[i]).toFixed(1)}`;
+        if (!pen && (i === to || v[i + 1] == null)) d += "h.1"; // a lone point is still a dot
+        pen = true;
+      }
+      return d;
+    };
+    const line = (d, stroke) => d && s.append(svg("path", { d, fill: "none", stroke, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    if (after) line(path(now, n - 1), "var(--later)");
+    line(path(0, now), "var(--line)");
+    s.append(svg("line", { x1: x(fired), x2: x(fired), y1: 8, y2: base, stroke: "var(--ink)" }));
+    if (!after) {
+      s.append(svg("rect", { x: x(now) + 2, y: 8, width: W - right - x(now) - 2, height: P, fill: "var(--page)", opacity: .75 }));
+      if (!k) s.append(svg("text", { x: (x(now) + W - right) / 2, y: 60, "text-anchor": "middle" }, "not known yet"));
+    }
+    if (axis) for (const h of [-24, -12, 0, 12, 24]) s.append(svg("text", { x: x(fired + h * 3600 / D.step), y: base + 18, "text-anchor": h === -24 ? "start" : h === 24 ? "end" : "middle" }, h ? `${h > 0 ? "+" : "−"}${Math.abs(h)} h` : "alert"));
+    const c = svg("line", { y1: 8, y2: base, stroke: "var(--ink-2)", visibility: "hidden" });
+    const o = svg("circle", { r: 4, fill: "var(--line)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
+    cross.push(c); dots.push([o, v, y]); s.append(c, o);
+    const notes = [S.unit, sig.usual != null && `dashed: usual ${S.show(sig.usual)}`, sig.raised_the_alert && "raised the alert"].filter(Boolean).join(" · ");
+    return el("div", { id: `ev-SIG-${name}` }, el("p", { style: "margin-top:8px" }, S.name, " ", el("span", { className: "soft" }, notes)), s);
+  });
+  const area = el("div", { tabindex: 0, role: "group", "aria-label": "Signals around the alert. Left and right arrow keys read the values; the table below has the same numbers." }, parts);
+  let at = now;
+  const show = e => {
+    at = Math.min(Math.max(at, 0), last);
+    for (const c of cross) { c.setAttribute("x1", x(at)); c.setAttribute("x2", x(at)); c.setAttribute("visibility", "visible"); }
+    for (const [o, v, y] of dots) {
+      o.setAttribute("visibility", v[at] == null ? "hidden" : "visible");
+      if (v[at] != null) { o.setAttribute("cx", x(at)); o.setAttribute("cy", y(v[at])); }
+    }
+    tip(e, [[when(zero + at * D.step), "hour up to"], ...NAMES.map(k => [a.series[k][at] == null ? "–" : SIGNAL[k].show(a.series[k][at]), SIGNAL[k].said])]);
+  };
+  const hide = () => { tip(); for (const c of [...cross, ...dots.map(d => d[0])]) c.setAttribute("visibility", "hidden"); };
+  area.addEventListener("pointermove", e => {
+    const b = area.getBoundingClientRect();
+    at = Math.round(((e.clientX - b.left) * W / b.width - left) / (W - left - right) * (n - 1));
+    show(e);
+  });
+  area.addEventListener("pointerleave", hide);
+  area.addEventListener("blur", hide);
+  area.addEventListener("keydown", e => {
+    const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    at = Math.min(Math.max(at + d * (e.shiftKey ? 6 : 1), 0), last);
+    const b = area.getBoundingClientRect();
+    show({ clientX: b.left + x(at) * b.width / W, clientY: b.top + 60 });
+  });
+  box.replaceChildren(area);
+}
+
+function table(a, g) {
+  const per = 3600 / D.step, end = (D.around + (after ? D.around : g.hours * 3600)) / D.step, rows = [];
+  for (let i = 0; i <= end; i += per) rows.push(el("tr", {}, el("td", {}, when(a.starts - D.around + i * D.step)),
+    NAMES.map(k => el("td", {}, a.series[k][i] == null ? "–" : SIGNAL[k].show(a.series[k][i])))));
+  return el("details", { id: "ev-TIMELINE" }, el("summary", {}, "The same numbers as a table, hour by hour"),
+    el("div", { className: "scroll" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["Hour up to (UTC)", "Compressing", "Lost at rest, mbar/s", "Dryer line, bar"].map(h => el("th", {}, h)))),
+      el("tbody", {}, rows))));
+}
+
+function evidence(g) {
+  const item = (id, title, origin, ...body) => el("details", { id: `ev-${id}` },
+    el("summary", {}, el("span", { className: "tag" }, id), ` ${title} `, el("span", { className: "tag" }, origin)), body);
+  const time = t => when(Date.parse(t) / 1000);
+  const highest = e => NAMES.filter(k => e.highest_overall[k] != null).map(k => `${SIGNAL[k].show(e.highest_overall[k])} ${SIGNAL[k].said}`).join(", ");
+  return [
+    ...g.data_quality.map(q => item(q.id, "Frozen sensor feed", q.provenance, el("p", {}, `From ${time(q.from)} ${q.to ? `to ${time(q.to)}` : "and still frozen"}.`))),
+    ...g.episodes.map(e => item(e.id, `Earlier alert of ${time(e.started)}, began ${e.similar ? "the same way" : "differently"}`, e.provenance,
+      el("p", {}, `Lasted ${e.lasted_hours} h. ${capital(e.outcome)}. Highest values: ${highest(e)}.`))),
+    ...g.records.map(id => { const r = D.records[id]; return item(id, r.title, r.provenance, r.date ? el("p", { className: "soft" }, r.date) : "", el("p", {}, r.body)); }),
+  ];
+}
+
+function detail() {
+  const a = current, g = a.ages[age], r = g.result;
+  $("detail").replaceChildren(...[
+    el("h2", {}, `Alert of ${when(a.starts)} UTC`),
+    el("div", { className: "bar", role: "group", "aria-label": "Moment of the investigation" },
+      el("span", { className: "soft" }, "Investigated"),
+      D.hours.map((h, i) => el("button", { type: "button", "aria-pressed": String(i === age), "data-key": `h-${h}`, onclick: () => { age = i; draw(); } }, h ? `${h} h later` : "as it fired")),
+      el("label", {}, el("input", { type: "checkbox", checked: after, "data-key": "after", onchange: e => { after = e.target.checked; draw(); } }), " Show what happened next")),
+    el("p", { className: "verdict" }, icon(r.urgency), D.urgency[r.urgency]),
+    el("p", {}, r.urgency_reason.reason, " ", cite(r.urgency_reason.evidence)),
+    after && el("p", { style: "margin-top:6px" }, el("b", {}, "In hindsight: "), `the alert lasted ${lasted(a)}. ${capital(a.outcome)}.`),
+    el("h3", {}, "Likely causes"),
+    el("div", {}, r.causes.map(c => el("div", { className: "cause" },
+      el("b", {}, D.causes[c.cause]), " ", el("span", { className: "tag" }, `${c.confidence} confidence`),
+      el("p", {}, c.reason, " ", cite(c.evidence))))),
+    el("h3", {}, "Signals, each over the hour before"),
+    el("div", { id: "charts" }),
+    el("p", { className: "soft", style: "margin:4px 0 10px" }, "A break in a line means nothing could be measured: no data, frozen sensors, or a compressor that never rested.",
+      after && " Grey lines came after the investigation. Red shading is the reported failure."),
+    table(a, g),
+    el("div", { className: "split" },
+      el("div", {}, el("h3", {}, "Check"), r.checks.length ? el("ul", { className: "plain" }, r.checks.map(c => el("li", {}, c.action, " ", cite(c.evidence)))) : el("p", { className: "soft" }, "Nothing specific.")),
+      el("div", {}, el("h3", {}, "Not known"), el("ul", { className: "plain" }, r.unknowns.map(u => el("li", {}, u))))),
+    el("h3", {}, "Evidence"),
+    ...evidence(g),
+  ].filter(Boolean));
+  charts(a, g);
+}
+
+function draw() {
+  const key = document.activeElement?.dataset?.key;
+  tip(); overview(); alerts(); detail();
+  if (key) document.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
+  tip();
+  try { history.replaceState(null, "", `#${current.id}/${D.hours[age]}${after ? "/after" : ""}`); } catch { /* some viewers forbid it */ }
+}
+function choose(a) { current = a; after = false; draw(); }
+function fromLink() {
+  const [id, h, later] = location.hash.slice(1).split("/");
+  current = D.alerts.find(a => a.id === id) || D.alerts.filter(a => a.reported).at(-1) || D.alerts.at(-1);
+  age = Math.max(D.hours.indexOf(Number(h || 0)), 0);
+  after = later === "after";
+  draw();
+}
+
+$("about").textContent = `${D.asset}, ${day(D.from)} to ${day(D.to)} ${new Date(D.to * 1000).getUTCFullYear()}. Real sensor data from a metro train's air compressor. Historical, not a live feed. Times are UTC.`;
+$("foot").textContent = `Detector ${D.detector}, investigator ${D.investigator}. Both were designed after looking at these failures, so this is not a blind test. The manual, work orders and parts are synthetic. The reports do not say where the air escaped, so the named causes cannot be checked. Data: MetroPT-3, CC BY 4.0.`;
+$("theme").addEventListener("click", () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark";
+});
+let wait;
+addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(() => { overview(); charts(current, current.ages[age]); }, 120); });
+addEventListener("hashchange", fromLink);
+tiles(); fromLink();
+</script>
+</body>
+</html>

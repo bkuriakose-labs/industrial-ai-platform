@@ -10,7 +10,8 @@ with evidence an engineer can check.
 > nine frozen stretches in the source itself. A detector warns of one of the four reported
 > failures 7.5 hours ahead and catches the others as they start, and each alert gets a package
 > of evidence. A rule-based investigator turns that into ranked causes and an urgency, with
-> sources. The Claude agent and the dashboard in the diagram below are still to build.
+> sources, and a dashboard shows it all on one page. The Claude agent in the diagram below
+> is still to build.
 > This README only claims what the repo demonstrates.
 
 ## The problem
@@ -242,6 +243,18 @@ The rules were written after looking at these failures, so this is not a blind t
 do not say where the air escaped, so the named causes cannot be checked. The rules are the
 baseline that a Claude agent will have to beat.
 
+## Dashboard
+
+```
+python -m dashboard.build                           # writes build/dashboard.html
+```
+
+![An alert with its urgency, likely cause and signals](docs/images/dashboard.png)
+
+One file, no server. Pick an alert and a moment, and the page shows the answer and the signals as
+they stood then, with a link from every statement to its source. What happened next stays hidden
+until you ask for it ([ADR 0012](docs/architecture-decisions/0012-dashboard-as-one-file.md)).
+
 ## Planned architecture
 
 ```mermaid
@@ -265,7 +278,8 @@ Decisions: [local-first stack](docs/architecture-decisions/0003-local-first-stac
 [value checks](docs/architecture-decisions/0008-value-checks.md),
 [anomaly detection](docs/architecture-decisions/0009-anomaly-detection.md),
 [evidence packages](docs/architecture-decisions/0010-evidence-packages.md),
-[rule-based investigator](docs/architecture-decisions/0011-rule-based-investigator.md).
+[rule-based investigator](docs/architecture-decisions/0011-rule-based-investigator.md),
+[dashboard](docs/architecture-decisions/0012-dashboard-as-one-file.md).
 
 ## How results will be measured
 
@@ -288,7 +302,8 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 - [x] Evidence layer: anomaly episodes, similar-episode search, synthetic records
 - [x] Rule-based investigator: ranked causes, confidence, cited evidence, urgency
 - [ ] Claude investigator, compared with the rules on the same packages
-- [ ] Dashboard, demo video
+- [x] Dashboard: alerts, answers and their sources on one page
+- [ ] Demo video
 
 **v2 (weeks 6 to 8)**
 - [ ] Airflow, drift and freshness monitoring, OpenTelemetry and Grafana
