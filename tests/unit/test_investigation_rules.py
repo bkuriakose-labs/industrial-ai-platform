@@ -64,7 +64,14 @@ def test_pressure_in_the_dryer_line_at_full_load_means_stop():
 
 
 def test_one_hour_at_full_load_is_not_yet_a_reason_to_stop():
-    assert solve(package([hour(), hour(1.0, None, 1.5)]))["urgency"] == "inspect_24h"
+    r = solve(package([hour(), hour(1.0, None, 1.5)]))
+    assert r["urgency"] == "inspect_24h"
+    assert "has not stopped for the last hour" in r["urgency_reason"]["reason"]
+
+
+def test_a_compressor_that_still_rests_is_said_to_keep_up():
+    r = solve(package([hour(0.4, 8.0)] * 3))
+    assert "stops between runs" in r["urgency_reason"]["reason"]
 
 
 def test_a_leak_must_be_well_above_usual_for_hours_to_be_certain():

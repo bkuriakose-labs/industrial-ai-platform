@@ -121,11 +121,20 @@ def investigate(package: dict) -> dict:
         floor = DRYER_BAR / 2 if signal is dryer else LEAK_RAISED * (usual or 0)
         eased = signal["now"] is not None and signal["now"] < floor
         urgency = "inspect_24h"
-        why = (
-            "Air was probably escaping. It has eased since, but nothing shows it was repaired."
-            if eased
-            else "Air is probably escaping, but the unit still gets rest."
-        )
+        if eased:
+            why = (
+                "Air was probably escaping. It has eased since, but nothing shows it was repaired."
+            )
+        elif nonstop:
+            why = (
+                "Air is probably escaping, and the compressor has not stopped for the last hour. "
+                "If this goes on for two hours, take it out of service."
+            )
+        else:
+            why = (
+                "Air is probably escaping, but the compressor still keeps up "
+                "and stops between runs."
+            )
         cites = ["TIMELINE", *_known(package, "MAN-06")]
     else:
         urgency, why = "watch", "Nothing yet points clearly to a fault."
