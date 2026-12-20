@@ -3,12 +3,13 @@
 Find developing machine failures in sensor data before they happen, and explain each warning
 with evidence an engineer can check.
 
-> **Status: week 2 of 8.** The dataset is downloaded, verified and described. A replay tool
+> **Status: week 3 of 8.** The dataset is downloaded, verified and described. A replay tool
 > streams it over MQTT under a versioned data contract. A bridge forwards it to Kafka without
 > losing readings, sinks store each reading exactly once in TimescaleDB and Iceberg, and
 > checks find any reading lost on the way and any value that cannot be believed, including
-> nine frozen stretches in the source itself. Everything after storage in the diagram below is
-> still to build. This README only claims what the repo demonstrates.
+> nine frozen stretches in the source itself. A detector warns of one of the four reported
+> failures 7.5 hours ahead and catches the others as they start. Everything after anomaly
+> detection in the diagram below is still to build. This README only claims what the repo demonstrates.
 
 ## The problem
 
@@ -166,8 +167,39 @@ metropt3-apu: FAIL (4 warnings)
 ```
 
 The frozen stretches matter beyond tidiness: one ends 18 minutes after the first reported
-failure starts, another 44 hours before the second. A detector would fire on them and seem to
-predict both, so they are recorded and left out of detection and scoring.
+failure starts, another 44 hours before the second. A detector that fires on them could seem
+to predict both, so they are recorded and left out of detection and scoring.
+
+## Finding anomalies
+
+Four failures are too few to train a classifier, so the detector learns what is normal for
+this machine from its previous 28 days. It watches three things an engineer can check: the
+share of time under load, how fast pressure falls at rest, and DV pressure under load. Its
+thresholds come from a budget of one alarm a week, set on weeks before the first failure
+([ADR 0009](docs/architecture-decisions/0009-anomaly-detection.md)).
+
+```
+pip install -r requirements-detection.txt
+python -m detection.run --record                     # store alerts with their evidence
+python -m detection.run --compare                    # against an isolation forest
+```
+
+On the 14.9 weeks after tuning:
+
+| Reported failure | First alert |
+| --- | --- |
+| 1, 18 April | 1.0 h after the reported start |
+| 2, 29 May | at the reported start |
+| 3, 5 June | at the reported start |
+| 4, 15 July | **7.5 h before** |
+
+False alarms: 16, or 1.07 a week. An isolation forest on the same signals and budget raised
+none, but missed failures 1 to 3 and saw failure 4 only 0.3 h ahead.
+
+Failure 4 was a leak that grew over hours. The other three set in within the hour, and are
+caught as they happen, not predicted. Two of the false alarms, on 13 and 19 May, look exactly
+like failures 1 to 3 and last 11 and 21 hours; with no report to confirm them, they count as
+false. The signals were chosen after looking at these failures, so expect less on a new machine.
 
 ## Planned architecture
 
@@ -189,7 +221,8 @@ Decisions: [local-first stack](docs/architecture-decisions/0003-local-first-stac
 [TimescaleDB sink](docs/architecture-decisions/0005-timescaledb-sink.md),
 [gap check](docs/architecture-decisions/0006-gap-check.md),
 [Iceberg history](docs/architecture-decisions/0007-iceberg-history.md),
-[value checks](docs/architecture-decisions/0008-value-checks.md).
+[value checks](docs/architecture-decisions/0008-value-checks.md),
+[anomaly detection](docs/architecture-decisions/0009-anomaly-detection.md).
 
 ## How results will be measured
 
@@ -208,7 +241,7 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 - [x] Data-quality check: lost readings, source gaps, freshness
 - [x] Kafka to Iceberg: full history, exactly once
 - [x] Value checks: frozen feeds, physical limits, sensor drift, status changes
-- [ ] Anomaly detection scored against the failure reports
+- [x] Anomaly detection scored against the failure reports
 - [ ] Evidence layer: anomaly episodes, similar-episode search, synthetic records
 - [ ] Investigation agent with ranked causes, confidence and cited evidence; evaluation set
 - [ ] Dashboard, demo video
@@ -222,7 +255,7 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 ```
 python -m venv .venv
 .venv\Scripts\Activate.ps1     # Windows; source .venv/bin/activate elsewhere
-pip install -r requirements-dev.txt -r requirements-ingestion.txt -r requirements-storage.txt
+pip install -r requirements-dev.txt -r requirements-ingestion.txt -r requirements-storage.txt -r requirements-detection.txt
 pytest -q                                          # unit tests
 
 docker compose up -d --wait

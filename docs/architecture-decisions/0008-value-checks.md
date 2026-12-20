@@ -19,8 +19,11 @@ some cannot:
   most of 5 to 24 August.
 
 The frozen stretches sit next to the failures: one ends 18 minutes after failure 1 starts,
-another ends 44 hours before failure 2. A detector would fire on them and appear to predict
+another ends 44 hours before failure 2. A detector that fires on them could appear to predict
 those failures. So these stretches must be found, kept, and left out of detection and scoring.
+
+*Correction, 2026-12-20: this first said a detector "would" fire on them. Tested with the
+detector of [ADR 0009](0009-anomaly-detection.md), it does not.*
 
 ## What did not work
 
