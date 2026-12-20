@@ -1,0 +1,139 @@
+{
+  "synthetic": true,
+  "notice": "Invented for this project. Not from the operator, the manufacturer or the MetroPT-3 authors. Work orders cover routine jobs only and say nothing about any episode in the sensor data.",
+  "asset_id": "metropt3-apu",
+  "manual": [
+    {
+      "id": "MAN-01",
+      "title": "Normal working cycle",
+      "signals": ["load"],
+      "body": "The compressor fills the reservoirs to about 10 bar, then rests while the train uses the air. It starts again when pressure falls to about 8.2 bar. On a healthy unit in normal service it compresses for a small part of each hour. A unit that compresses without a break is losing air as fast as it makes it, or is not delivering what it makes."
+    },
+    {
+      "id": "MAN-02",
+      "title": "Pressure falls too fast while the compressor rests",
+      "signals": ["leak"],
+      "body": "Reservoir pressure falls at rest because the train uses air. A rate well above the usual one that lasts for hours, in particular when the train is parked, points to air escaping after the compressor: a pipe joint, a hose, the reservoir drain valve, or a check valve that lets air flow back. Check first: isolate the reservoirs and watch the gauge for ten minutes. If pressure still falls, the leak is on the reservoir side. Then use leak spray on joints and the drain valve."
+    },
+    {
+      "id": "MAN-03",
+      "title": "Pressure in the dryer line while compressing",
+      "signals": ["dryer"],
+      "body": "The dryer discharge line should read about zero while the unit compresses. A steady pressure of one bar or more there means compressed air is leaving through the dryer instead of reaching the reservoirs. Likely parts: the purge valve stuck open, or the tower changeover valve stuck between positions. Check first: listen at the dryer exhaust while the unit compresses. A continuous flow of air confirms it. Then swap the purge valve before dismantling the changeover valve."
+    },
+    {
+      "id": "MAN-04",
+      "title": "Compressor runs at full load without stopping",
+      "signals": ["load"],
+      "body": "Read this together with the dryer line pressure and the rate of pressure loss. With pressure in the dryer line: see the dryer section. With a fast pressure loss at rest beforehand: look for a leak after the compressor. With neither: check the air intake filter and the intake valve, and ask whether the train had an unusual demand, such as repeated door tests in the depot. A run of a few minutes after a long stop is normal, because the reservoirs are being filled from low pressure."
+    },
+    {
+      "id": "MAN-05",
+      "title": "Oil temperature limits",
+      "signals": ["load"],
+      "body": "Oil temperature follows the load: long runs heat the oil. Above 85 degrees C, stop the unit as soon as service allows. High temperature during a continuous run is usually a result of the run and not its cause. High temperature with a normal working cycle points to low oil or a blocked cooler."
+    },
+    {
+      "id": "MAN-06",
+      "title": "When to take the unit out of service",
+      "signals": ["load", "leak", "dryer"],
+      "body": "Take the unit out of service when reservoir pressure cannot be held above 7 bar, when oil passes 85 degrees C, or when the unit has compressed without a break for more than two hours. A raised leak rate with normal pressure does not require an immediate stop: plan an inspection within 24 hours and watch the trend."
+    },
+    {
+      "id": "MAN-07",
+      "title": "Sensor feed repeats the same values",
+      "signals": [],
+      "body": "If all analogue values stop changing while messages keep arriving, the logger has lost its sensors. Nothing can be said about the unit during that time. Restart the logger and inspect the unit in person if the feed was frozen for more than a few hours."
+    }
+  ],
+  "work_orders": [
+    {
+      "id": "WO-1904",
+      "date": "2019-09-12",
+      "title": "Annual service",
+      "signals": [],
+      "body": "Changed oil, oil filter and air intake filter. Drained the reservoirs. Unit tested and returned to service."
+    },
+    {
+      "id": "WO-1931",
+      "date": "2019-11-05",
+      "title": "Replaced purge valve on the dryer",
+      "signals": ["dryer"],
+      "body": "Purge valve replaced at its planned interval (PRT-01). Old valve showed normal wear. Tower changeover valve not inspected: no time left in the slot."
+    },
+    {
+      "id": "WO-2003",
+      "date": "2020-01-14",
+      "title": "Quarterly inspection",
+      "signals": ["leak"],
+      "body": "Leak spray on accessible joints: no leaks. Reservoir drain valve stiff but closes. Recommended replacing it at the next service. Dryer not opened."
+    },
+    {
+      "id": "WO-2011",
+      "date": "2020-02-20",
+      "title": "Checked pressure gauges",
+      "signals": [],
+      "body": "Panel and reservoir gauges compared with the reference gauge. Both within tolerance. No adjustment."
+    },
+    {
+      "id": "WO-2024",
+      "date": "2020-03-18",
+      "title": "Replaced air intake filter",
+      "signals": ["load"],
+      "body": "Filter changed early because of dust from building work next to the depot. No other work."
+    },
+    {
+      "id": "WO-2046",
+      "date": "2020-05-04",
+      "title": "Topped up oil",
+      "signals": [],
+      "body": "Added 0.4 litres. Level correct afterwards. No oil found under the unit."
+    },
+    {
+      "id": "WO-2071",
+      "date": "2020-06-24",
+      "title": "Quarterly inspection postponed",
+      "signals": ["leak"],
+      "body": "Inspection moved to August: no free slot in the depot. The reservoir drain valve recommended for replacement in January is still the old one."
+    },
+    {
+      "id": "WO-2102",
+      "date": "2020-08-11",
+      "title": "Quarterly inspection",
+      "signals": ["leak"],
+      "body": "Joints checked with leak spray. Reservoir drain valve replaced (PRT-03). Intake filter cleaned."
+    }
+  ],
+  "parts": [
+    {
+      "id": "PRT-01",
+      "title": "Purge valve, air dryer",
+      "signals": ["dryer"],
+      "body": "Planned interval 12 months. Fitting time 1 hour. Usually in stock."
+    },
+    {
+      "id": "PRT-02",
+      "title": "Tower changeover valve, air dryer",
+      "signals": ["dryer"],
+      "body": "Replaced on condition. Fitting time 4 hours, unit out of service. Delivery 10 working days."
+    },
+    {
+      "id": "PRT-03",
+      "title": "Reservoir drain valve",
+      "signals": ["leak"],
+      "body": "Planned interval 24 months. Fitting time 1 hour. Usually in stock."
+    },
+    {
+      "id": "PRT-04",
+      "title": "Check valve, compressor outlet",
+      "signals": ["leak"],
+      "body": "Replaced on condition. Fitting time 2 hours. Delivery 5 working days."
+    },
+    {
+      "id": "PRT-05",
+      "title": "Air intake filter",
+      "signals": ["load"],
+      "body": "Planned interval 6 months. Fitting time 20 minutes. Always in stock."
+    }
+  ]
+}

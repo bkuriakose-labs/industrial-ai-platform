@@ -71,8 +71,9 @@ The published table numbers the first two failures both "#1". Four failures, all
 are too few to train a failure classifier honestly; see
 [ADR 0001](architecture-decisions/0001-real-compressor-data.md).
 
-### Synthetic data (planned, week 4)
+### Synthetic data
 
-Maintenance logs, a technician manual and parts history will be generated so the
-investigation agent has records to cite. Every synthetic table and document is marked as
-synthetic, and no measured result will depend on it.
+A technician manual, work orders and a parts list, in
+[`synthetic-data/records.json`](../synthetic-data/records.json), give the investigation agent
+records to cite ([ADR 0010](architecture-decisions/0010-evidence-packages.md)). Every
+synthetic table and document is marked as synthetic, and no measured result depends on it.

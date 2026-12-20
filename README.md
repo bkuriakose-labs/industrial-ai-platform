@@ -8,8 +8,9 @@ with evidence an engineer can check.
 > losing readings, sinks store each reading exactly once in TimescaleDB and Iceberg, and
 > checks find any reading lost on the way and any value that cannot be believed, including
 > nine frozen stretches in the source itself. A detector warns of one of the four reported
-> failures 7.5 hours ahead and catches the others as they start. Everything after anomaly
-> detection in the diagram below is still to build. This README only claims what the repo demonstrates.
+> failures 7.5 hours ahead and catches the others as they start, and each alert gets a package
+> of evidence to cite. The agent and the dashboard in the diagram below are still to build.
+> This README only claims what the repo demonstrates.
 
 ## The problem
 
@@ -201,6 +202,26 @@ caught as they happen, not predicted. Two of the false alarms, on 13 and 19 May,
 like failures 1 to 3 and last 11 and 21 hours; with no report to confirm them, they count as
 false. The signals were chosen after looking at these failures, so expect less on a new machine.
 
+## Collecting the evidence
+
+For each alert, an evidence package gathers what an engineer would want to see: the three
+signals against their usual values, the last 24 hours, faults in the data, the earlier episodes
+that began the same way and how they went on, and the records that fit. Every item has an ID to
+cite and says whether it was measured, reported by the operator, or is synthetic
+([ADR 0010](docs/architecture-decisions/0010-evidence-packages.md)).
+
+```
+python -m evidence.records                           # load the reports and synthetic records
+python -m evidence.package --list
+python -m evidence.package --alert 2020-07-15T07:00
+```
+
+A package holds only what was known at that moment, the time of the alert unless `--as-of` says
+otherwise. Nothing that happened later can slip into an investigation.
+
+The manual, work orders and parts list in [synthetic-data/](synthetic-data/) are invented. They
+let the agent cite documents; they cannot show that a diagnosis is right.
+
 ## Planned architecture
 
 ```mermaid
@@ -222,7 +243,8 @@ Decisions: [local-first stack](docs/architecture-decisions/0003-local-first-stac
 [gap check](docs/architecture-decisions/0006-gap-check.md),
 [Iceberg history](docs/architecture-decisions/0007-iceberg-history.md),
 [value checks](docs/architecture-decisions/0008-value-checks.md),
-[anomaly detection](docs/architecture-decisions/0009-anomaly-detection.md).
+[anomaly detection](docs/architecture-decisions/0009-anomaly-detection.md),
+[evidence packages](docs/architecture-decisions/0010-evidence-packages.md).
 
 ## How results will be measured
 
@@ -242,7 +264,7 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 - [x] Kafka to Iceberg: full history, exactly once
 - [x] Value checks: frozen feeds, physical limits, sensor drift, status changes
 - [x] Anomaly detection scored against the failure reports
-- [ ] Evidence layer: anomaly episodes, similar-episode search, synthetic records
+- [x] Evidence layer: anomaly episodes, similar-episode search, synthetic records
 - [ ] Investigation agent with ranked causes, confidence and cited evidence; evaluation set
 - [ ] Dashboard, demo video
 
