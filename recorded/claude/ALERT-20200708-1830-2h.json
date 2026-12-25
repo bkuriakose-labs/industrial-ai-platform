@@ -1,0 +1,166 @@
+{
+ "investigator": "claude-opus-5-5-recorded",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "alert": "ALERT-20200708-1830",
+ "as_of": "2020-07-08T20:30:00Z",
+ "recorded_at": "2026-12-25T15:06:45Z",
+ "claude_code": "2.1.358 (Claude Code)",
+ "prompt_sha256": "4973109cc1f3dfe8e7a6d9b779fd920c74f63105cfa016033311d374d9cc6a1e",
+ "attempts": 1,
+ "accepted": true,
+ "problems": [],
+ "usage": [
+  {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 5335,
+   "cache_read_input_tokens": 1699,
+   "output_tokens": 1933,
+   "output_tokens_details": {
+    "thinking_tokens": 534
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 5335,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 1933,
+     "cache_read_input_tokens": 1699,
+     "cache_creation_input_tokens": 5335,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 5335
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  }
+ ],
+ "estimated_api_cost_usd": 0.0822,
+ "duration_s": 20.8,
+ "result": {
+  "causes": [
+   {
+    "cause": "air_loss_downstream",
+    "confidence": "medium",
+    "reason": "For about two hours (to -2.0 h and -1.0 h) the pressure fell at rest 3-4 times faster than usual (7.7-8.8 mbar/s, peak 16.1), and the compressor ran 70-74% of the hour, with no pressure in the dryer line. MAN-04 says this pattern points to a leak after the compressor. The reservoir drain valve was found stiff and is still the old one (WO-2003, WO-2071), and the unit has three earlier air-leak reports.",
+    "evidence": [
+     "SIG-leak",
+     "SIG-load",
+     "SIG-dryer",
+     "TIMELINE",
+     "MAN-04",
+     "MAN-02",
+     "WO-2003",
+     "WO-2071",
+     "REP-1",
+     "REP-2",
+     "REP-3"
+    ]
+   },
+   {
+    "cause": "high_demand",
+    "confidence": "medium",
+    "reason": "Both signals are back to near usual values in the last hour (load 0.135, leak 2.675). A short burst like this could also come from unusual air use, since the train's own use also shows up in the leak rate. None of the earlier episodes, all short, led to a failure report.",
+    "evidence": [
+     "TIMELINE",
+     "SIG-load",
+     "SIG-leak",
+     "EP-20200302-1730",
+     "EP-20200519-0240",
+     "MAN-04"
+    ]
+   },
+   {
+    "cause": "insufficient_data",
+    "confidence": "low",
+    "reason": "Only the last 5 hours have data, so there is no record of how the unit was used or whether it was parked before -4.0 h.",
+    "evidence": [
+     "TIMELINE"
+    ]
+   },
+   {
+    "cause": "air_loss_dryer",
+    "confidence": "low",
+    "reason": "Dryer line pressure stayed around 0 bar the whole time (highest -0.001). The dryer-type episodes EP-20200306-2230, EP-20200519-1050 and EP-20200518-0520 showed 0.6-1.4 bar.",
+    "evidence": [
+     "SIG-dryer",
+     "TIMELINE",
+     "EP-20200306-2230",
+     "EP-20200519-1050",
+     "EP-20200518-0520"
+    ]
+   }
+  ],
+  "urgency": "inspect_24h",
+  "urgency_reason": {
+   "reason": "None of the stop rules in MAN-06 are met: the load never reached a continuous run (at most 0.744 of an hour) and both signals are back to normal now. But a raised leak rate on a unit with an overdue drain valve and repeated air-leak reports calls for an inspection within 24 hours and a watch on the trend.",
+   "evidence": [
+    "MAN-06",
+    "TIMELINE",
+    "SIG-load",
+    "SIG-leak",
+    "WO-2071",
+    "REP-3"
+   ]
+  },
+  "checks": [
+   {
+    "action": "Isolate the reservoirs and watch the gauge for ten minutes. Then use leak spray on the joints and especially the reservoir drain valve.",
+    "evidence": [
+     "MAN-02",
+     "WO-2003",
+     "WO-2071"
+    ]
+   },
+   {
+    "action": "Replace the reservoir drain valve that was recommended for replacement and is still the old one. It is usually in stock and takes 1 hour to fit.",
+    "evidence": [
+     "WO-2003",
+     "WO-2071",
+     "PRT-03"
+    ]
+   },
+   {
+    "action": "If the reservoir side holds pressure, test the compressor outlet check valve for backflow. Order the part early, since delivery takes 5 working days.",
+    "evidence": [
+     "MAN-02",
+     "PRT-04"
+    ]
+   },
+   {
+    "action": "Ask the operator whether the train had unusual air demand (for example door tests) or a stop and refill between -3 h and -1 h.",
+    "evidence": [
+     "MAN-04",
+     "TIMELINE"
+    ]
+   },
+   {
+    "action": "Watch the leak and load trend over the next hours for any return above the usual values.",
+    "evidence": [
+     "SIG-leak",
+     "SIG-load",
+     "MAN-06"
+    ]
+   }
+  ],
+  "unknowns": [
+   "Reservoir pressure during the episode: whether it stayed above 7 bar",
+   "Whether the train was parked or in service between -3 h and -1 h",
+   "Usage and signals from -24 h to -4 h (no data)",
+   "Oil temperature during the high-load hours",
+   "What was found and fixed at the maintenance after REP-3, and whether the earlier leaks were at the drain valve"
+  ]
+ },
+ "ids_in_text_mapped_after_recording": true
+}

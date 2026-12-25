@@ -1,0 +1,134 @@
+{
+ "investigator": "claude-opus-5-5-recorded",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "alert": "ALERT-20200508-1500",
+ "as_of": "2020-05-08T17:00:00Z",
+ "recorded_at": "2026-12-25T15:01:32Z",
+ "claude_code": "2.1.358 (Claude Code)",
+ "prompt_sha256": "ca846f4f4232a80e9ab5d0e0e1e5313acf85a5982ce8f7aea973671ed2e2a97e",
+ "attempts": 1,
+ "accepted": true,
+ "problems": [],
+ "usage": [
+  {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 4607,
+   "cache_read_input_tokens": 1699,
+   "output_tokens": 1718,
+   "output_tokens_details": {
+    "thinking_tokens": 367
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 4607,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 1718,
+     "cache_read_input_tokens": 1699,
+     "cache_creation_input_tokens": 4607,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 4607
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  }
+ ],
+ "estimated_api_cost_usd": 0.072,
+ "duration_s": 16.3,
+ "result": {
+  "causes": [
+   {
+    "cause": "air_loss_dryer",
+    "confidence": "medium",
+    "reason": "Dryer line pressure while compressing reached 1.407 bar in the hour to -2 h and is 0.738 bar now, against a usual -0.017. It has risen repeatedly over the last day (0.508, 0.421, 0.693 bar), and load went up each time, which fits air escaping through the dryer as MAN-03 describes. It comes and goes and is mostly below MAN-03's 'steady one bar or more', so it looks more like a valve that sticks now and then than one that is stuck open. That is why confidence is medium, not high.",
+    "evidence": [
+     "SIG-dryer",
+     "TIMELINE",
+     "SIG-load",
+     "MAN-03",
+     "EP-20200427-1920"
+    ]
+   },
+   {
+    "cause": "high_demand",
+    "confidence": "low",
+    "reason": "Load is 0.146 now against a usual 0.077, so some of the extra compressing could come from extra demand or refilling. But demand alone should not raise dryer line pressure, which is about 0 when healthy, so this explains the load rise and not the alert.",
+    "evidence": [
+     "SIG-load",
+     "TIMELINE",
+     "SIG-dryer"
+    ]
+   },
+   {
+    "cause": "air_loss_downstream",
+    "confidence": "low",
+    "reason": "The leak rate while resting is 1.022 mbar/s, below its usual 1.258, and it has stayed between about 1.0 and 1.5 mbar/s all day. That gives no sign of a leak in the pipes, drain valve or check valve.",
+    "evidence": [
+     "SIG-leak",
+     "TIMELINE"
+    ]
+   }
+  ],
+  "urgency": "inspect_24h",
+  "urgency_reason": {
+   "reason": "None of MAN-06's stop conditions shows in the data: load peaked at 0.19 of an hour, so the unit has not compressed without a break for two hours, and the leak rate is normal. The dryer signal is well over its alert threshold and keeps coming back, though. The earlier episode that ended in a failure report (EP-20200418-0100, REP-1) began the same way with high dryer pressure, but with load at 1.0, so the trend needs inspecting and watching within 24 hours.",
+   "evidence": [
+    "MAN-06",
+    "SIG-load",
+    "SIG-leak",
+    "SIG-dryer",
+    "TIMELINE",
+    "EP-20200418-0100",
+    "REP-1",
+    "EP-20200427-1920"
+   ]
+  },
+  "checks": [
+   {
+    "action": "While the unit compresses, listen at the dryer exhaust. A continuous flow of air confirms air loss through the dryer.",
+    "evidence": [
+     "MAN-03",
+     "SIG-dryer"
+    ]
+   },
+   {
+    "action": "If air flow is confirmed, swap the purge valve first: it is usually in stock and takes 1 hour to fit. If the fault stays, inspect the tower changeover valve, which WO-1931 says was not inspected at the last service. Order a changeover valve early, since delivery takes 10 working days and fitting takes the unit out of service for 4 hours.",
+    "evidence": [
+     "MAN-03",
+     "WO-1931",
+     "PRT-01",
+     "PRT-02"
+    ]
+   },
+   {
+    "action": "Over the next hours, watch load and dryer pressure. Take the unit out of service under MAN-06 if load moves towards continuous compression (as in EP-20200418-0100) or reservoir pressure cannot be held above 7 bar.",
+    "evidence": [
+     "MAN-06",
+     "EP-20200418-0100",
+     "SIG-load",
+     "SIG-dryer"
+    ]
+   }
+  ],
+  "unknowns": [
+   "Reservoir pressure and oil temperature are not in the package, so MAN-06's stop conditions on those cannot be checked.",
+   "Whether air can be heard leaving the dryer exhaust, which would confirm or rule out the dryer as the cause.",
+   "Whether service demand was unusual at the times the dryer pressure rose (-19 h, -16 h, -11 h, -2 h, now).",
+   "The hour to -15 h has no data, right after the -16 h rise."
+  ]
+ },
+ "ids_in_text_mapped_after_recording": true
+}

@@ -1,0 +1,150 @@
+{
+ "investigator": "claude-opus-5-5-recorded",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "alert": "ALERT-20200717-0510",
+ "as_of": "2020-07-17T07:10:00Z",
+ "recorded_at": "2026-12-25T15:08:05Z",
+ "claude_code": "2.1.358 (Claude Code)",
+ "prompt_sha256": "cd5e314a0473c1bd1ce45d7383985c30f96e4027395a126883172527613ec581",
+ "attempts": 1,
+ "accepted": true,
+ "problems": [],
+ "usage": [
+  {
+   "input_tokens": 4,
+   "cache_creation_input_tokens": 7379,
+   "cache_read_input_tokens": 8481,
+   "output_tokens": 3953,
+   "output_tokens_details": {
+    "thinking_tokens": 995
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 7379,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 1463,
+     "cache_read_input_tokens": 6782,
+     "cache_creation_input_tokens": 2296,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 2296
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  }
+ ],
+ "estimated_api_cost_usd": 0.1403,
+ "duration_s": 35.0,
+ "result": {
+  "causes": [
+   {
+    "cause": "high_demand",
+    "confidence": "medium",
+    "reason": "The full-load hour (to -2.0 h) came straight after three hours with no data (-5.0 h to -3.0 h), then load fell to 0.457 and is now back to usual (0.116 vs 0.127). That fits refilling the reservoirs after a stop. MAN-04 says a short run after a long stop is normal, but a whole hour at full load is longer than the few minutes it describes.",
+    "evidence": [
+     "TIMELINE",
+     "SIG-load",
+     "MAN-04",
+     "EP-20200714-0250"
+    ]
+   },
+   {
+    "cause": "air_loss_downstream",
+    "confidence": "medium",
+    "reason": "From -14.0 h to -6.0 h the leak rate was about double usual (3.1 to 4.9 mbar/s against 2.11), and load went up with it (0.25 to 0.28), just before the gap and the full-load run. This unit has four operator reports of air leaks, the latest (REP-4) closed by maintenance only 31 h ago after EP-20200715-0700. The leak rate is now back near usual (2.252).",
+    "evidence": [
+     "TIMELINE",
+     "SIG-leak",
+     "EP-20200715-0700",
+     "REP-4",
+     "REP-3",
+     "MAN-04"
+    ]
+   },
+   {
+    "cause": "air_loss_dryer",
+    "confidence": "low",
+    "reason": "Dryer pressure is normal now (-0.016 bar) and in the alert hour (-0.017 bar). There were only two small positive readings, 0.032 bar at -11.0 h and 0.052 bar at -6.0 h, far below the 0.594 bar seen in EP-20200306-2230.",
+    "evidence": [
+     "SIG-dryer",
+     "TIMELINE",
+     "EP-20200306-2230"
+    ]
+   }
+  ],
+  "urgency": "inspect_24h",
+  "urgency_reason": {
+   "reason": "Load and leak are back near usual now, and nothing shows the unit compressed without a break for more than two hours, so MAN-06 does not call for a stop. But the leak rate was raised for 8 hours before the gap, and this unit has a recent history of repeated air leaks. MAN-06 says to inspect within 24 hours and watch the trend in that case.",
+   "evidence": [
+    "SIG-load",
+    "SIG-leak",
+    "TIMELINE",
+    "MAN-06",
+    "REP-4",
+    "EP-20200715-0700"
+   ]
+  },
+  "checks": [
+   {
+    "action": "Find out what the train was doing from -5.0 h to -3.0 h: was it parked or switched off, or was it in service while the logger failed? This decides whether the full-load hour was a refill after a stop.",
+    "evidence": [
+     "TIMELINE",
+     "MAN-04"
+    ]
+   },
+   {
+    "action": "Leak-test everything after the compressor: pipes, drain valve and check valve. Start with the parts worked on in the REP-4 maintenance, because the leak rate was raised from -14.0 h to -6.0 h.",
+    "evidence": [
+     "TIMELINE",
+     "REP-4",
+     "EP-20200715-0700",
+     "MAN-04"
+    ]
+   },
+   {
+    "action": "Watch the leak rate and load over the next hours. If the leak rate climbs back to 3 to 5 mbar/s, or load stays at full, treat it as a downstream leak.",
+    "evidence": [
+     "SIG-leak",
+     "SIG-load",
+     "TIMELINE",
+     "MAN-06"
+    ]
+   },
+   {
+    "action": "Ask the operator whether there was unusual air demand before -2.0 h, such as repeated door tests in the depot.",
+    "evidence": [
+     "MAN-04",
+     "SIG-load"
+    ]
+   },
+   {
+    "action": "Check the dryer briefly, because of the small positive dryer pressure readings at -11.0 h and -6.0 h.",
+    "evidence": [
+     "TIMELINE",
+     "SIG-dryer"
+    ]
+   }
+  ],
+  "unknowns": [
+   "Why there is no data from -5.0 h to -3.0 h. If the compressor was running at full load through the gap, the continuous run may have lasted more than two hours, which is a stop criterion in MAN-06.",
+   "Reservoir pressure during the full-load hour: whether it stayed above 7 bar.",
+   "Oil temperature during the run.",
+   "What the REP-4 maintenance replaced or repaired, and whether that work is the source of the leak that came back.",
+   "Whether the train had a stop or unusual demand that would explain the raised leak and load from -14.0 h to -6.0 h."
+  ]
+ },
+ "ids_in_text_mapped_after_recording": true
+}

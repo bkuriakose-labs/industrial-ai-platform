@@ -10,8 +10,8 @@ with evidence an engineer can check.
 > nine frozen stretches in the source itself. A detector warns of one of the four reported
 > failures 7.5 hours ahead and catches the others as they start, and each alert gets a package
 > of evidence. A rule-based investigator turns that into ranked causes and an urgency, with
-> sources, and a dashboard shows it all on one page. The Claude agent in the diagram below
-> is still to build.
+> sources. Claude answered the same evidence with names and dates hidden, and a dashboard
+> shows both on one page.
 > This README only claims what the repo demonstrates.
 
 ## The problem
@@ -243,6 +243,23 @@ The rules were written after looking at these failures, so this is not a blind t
 do not say where the air escaped, so the named causes cannot be checked. The rules are the
 baseline that a Claude agent will have to beat.
 
+## Asking Claude
+
+The same evidence package went to Claude, through the Claude Code command line on a personal
+plan, with the unit's name and every date hidden. Its answers had to pass the same checks
+([ADR 0013](docs/architecture-decisions/0013-claude-investigator.md)).
+
+```
+python -m investigation.claude --dry-run --alert 2020-07-15T07:00   # what Claude sees
+python -m investigation.claude --compare                            # Claude next to the rules
+```
+
+Two hours after each of the 23 alerts, Claude gave the same urgency as the rules 16 times and was
+more cautious the other 7. It gave the same advice on all four failures, including "inspect
+within 24 hours" for the slow leak. Its answers explain more. It also found two faults in the
+evidence, both now fixed. The answers are recorded in [recorded/claude/](recorded/claude/), so
+nothing here calls Claude again.
+
 ## Dashboard
 
 ```
@@ -279,7 +296,8 @@ Decisions: [local-first stack](docs/architecture-decisions/0003-local-first-stac
 [anomaly detection](docs/architecture-decisions/0009-anomaly-detection.md),
 [evidence packages](docs/architecture-decisions/0010-evidence-packages.md),
 [rule-based investigator](docs/architecture-decisions/0011-rule-based-investigator.md),
-[dashboard](docs/architecture-decisions/0012-dashboard-as-one-file.md).
+[dashboard](docs/architecture-decisions/0012-dashboard-as-one-file.md),
+[Claude investigator](docs/architecture-decisions/0013-claude-investigator.md).
 
 ## How results will be measured
 
@@ -301,7 +319,7 @@ With only four real failures, there is no honest accuracy score. Instead, per fa
 - [x] Anomaly detection scored against the failure reports
 - [x] Evidence layer: anomaly episodes, similar-episode search, synthetic records
 - [x] Rule-based investigator: ranked causes, confidence, cited evidence, urgency
-- [ ] Claude investigator, compared with the rules on the same packages
+- [x] Claude investigator, compared with the rules on the same packages
 - [x] Dashboard: alerts, answers and their sources on one page
 - [ ] Demo video
 

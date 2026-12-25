@@ -1,0 +1,144 @@
+{
+ "investigator": "claude-opus-5-5-recorded",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "alert": "ALERT-20200306-2230",
+ "as_of": "2020-03-07T00:30:00Z",
+ "recorded_at": "2026-12-25T14:59:38Z",
+ "claude_code": "2.1.358 (Claude Code)",
+ "prompt_sha256": "608bffdbc79135e71dc13cc67a91bbcfa6f6ad18ee079a86d26d85cda78e12c0",
+ "attempts": 1,
+ "accepted": true,
+ "problems": [],
+ "usage": [
+  {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 3825,
+   "cache_read_input_tokens": 1699,
+   "output_tokens": 1956,
+   "output_tokens_details": {
+    "thinking_tokens": 625
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 3825,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 1956,
+     "cache_read_input_tokens": 1699,
+     "cache_creation_input_tokens": 3825,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 3825
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  }
+ ],
+ "estimated_api_cost_usd": 0.0704,
+ "duration_s": 19.4,
+ "result": {
+  "causes": [
+   {
+    "cause": "air_loss_dryer",
+    "confidence": "medium",
+    "reason": "The load jump to 0.832 and then 0.584 (hours to -2.0 h and -1.0 h) came with dryer line pressure of 0.556 and 0.466 bar. That line is normally about 0 (usual -0.019). MAN-04 says load with pressure in the dryer line points to the dryer, and both values are back to near normal now (dryer -0.009, load 0.196).",
+    "evidence": [
+     "SIG-load",
+     "SIG-dryer",
+     "TIMELINE",
+     "MAN-04"
+    ]
+   },
+   {
+    "cause": "air_loss_downstream",
+    "confidence": "medium",
+    "reason": "Pressure loss at rest has been about 2\u20134 mbar/s since about -20 h and is 3.089 now, against a usual 1.219. It was already raised before the load spike and stayed raised after it, which MAN-04 links to a leak after the compressor.",
+    "evidence": [
+     "SIG-leak",
+     "TIMELINE",
+     "MAN-04"
+    ]
+   },
+   {
+    "cause": "high_demand",
+    "confidence": "low",
+    "reason": "There was no data gap or long stop right before the spike: the hours to -3.0 h and -4.0 h are recorded and normal-looking. The spike also came with dryer pressure, so a refill or unusual demand explains it less well. Still, no operator report rules demand out.",
+    "evidence": [
+     "TIMELINE",
+     "MAN-04"
+    ]
+   }
+  ],
+  "urgency": "inspect_24h",
+  "urgency_reason": {
+   "reason": "None of the MAN-06 stop conditions is shown. In the hour to -2.0 h the unit never rested (leak missing), but it rested again in the next hour, so the continuous run was under 2 hours. Load and dryer pressure are now near normal. The loss rate at rest is still raised and rising over the day, which per MAN-06 calls for an inspection within 24 h and watching the trend.",
+   "evidence": [
+    "TIMELINE",
+    "SIG-load",
+    "SIG-leak",
+    "SIG-dryer",
+    "MAN-06"
+   ]
+  },
+  "checks": [
+   {
+    "action": "Check the dryer for air escaping while compressing (purge or valve stuck open). The dryer line held pressure during the load spike.",
+    "evidence": [
+     "SIG-dryer",
+     "TIMELINE",
+     "MAN-04"
+    ]
+   },
+   {
+    "action": "Leak-test the pipes, drain valve and check valve after the compressor. The loss rate at rest has been around 2.5 times usual for about 20 hours.",
+    "evidence": [
+     "SIG-leak",
+     "TIMELINE",
+     "MAN-04"
+    ]
+   },
+   {
+    "action": "Watch the next hours for repeats of the high load or dryer pressure, and for any run without a break approaching 2 hours. That would mean taking the unit out of service.",
+    "evidence": [
+     "TIMELINE",
+     "MAN-06"
+    ]
+   },
+   {
+    "action": "Ask the operator whether the train had unusual air demand (such as door tests) or a stop around -3 h to -1 h.",
+    "evidence": [
+     "MAN-04",
+     "TIMELINE"
+    ]
+   },
+   {
+    "action": "Check the air intake filter and intake valve while the unit is in for inspection. It is quick and the part is always in stock.",
+    "evidence": [
+     "MAN-04",
+     "PRT-05"
+    ]
+   }
+  ],
+  "unknowns": [
+   "Reservoir pressure: whether it stayed above 7 bar during the spike, which is a stop condition in MAN-06",
+   "Oil temperature during the high-load hours",
+   "The dryer section of the manual that MAN-04 refers to is not in the package",
+   "No operator reports on demand, depot tests or stops in the last hours",
+   "The minute-level profile behind the hourly values, for example when load reached 1.0 and for how long",
+   "Whether the earlier raised loss rate (EP-20200302-1730, -4 days, not similar) was ever inspected or fixed"
+  ]
+ },
+ "ids_in_text_mapped_after_recording": true
+}

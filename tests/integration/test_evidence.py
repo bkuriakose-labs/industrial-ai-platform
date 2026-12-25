@@ -85,6 +85,7 @@ def test_a_package_holds_the_leak_and_the_episode_like_it(conn, asset):
     leak = next(s for s in p["signals"] if s["id"] == "SIG-leak")
     assert leak["now"] == pytest.approx(10, abs=0.1) and leak["usual"] == pytest.approx(2, abs=0.1)
     assert leak["raised_the_alert"] and p["alert"]["raised_by"] == ["leak"]
+    assert leak["measured_at"] == p["alert"]["as_of"]
     [e] = p["earlier_episodes"]
     assert e["similar"] and e["lasted_hours"] == 1.0 and e["outcome"] == "no failure report"
     records = {r["id"] for r in p["records"]}

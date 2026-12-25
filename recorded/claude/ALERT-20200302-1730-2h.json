@@ -1,0 +1,132 @@
+{
+ "investigator": "claude-opus-5-5-recorded",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "alert": "ALERT-20200302-1730",
+ "as_of": "2020-03-02T19:30:00Z",
+ "recorded_at": "2026-12-25T14:59:14Z",
+ "claude_code": "2.1.358 (Claude Code)",
+ "prompt_sha256": "b0ecebd1250b5553a705ead3417f5d97cad733117c21daf41f46637483b52e7d",
+ "attempts": 1,
+ "accepted": true,
+ "problems": [],
+ "usage": [
+  {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 3622,
+   "cache_read_input_tokens": 1699,
+   "output_tokens": 1640,
+   "output_tokens_details": {
+    "thinking_tokens": 344
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 3622,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 1640,
+     "cache_read_input_tokens": 1699,
+     "cache_creation_input_tokens": 3622,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 3622
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  }
+ ],
+ "estimated_api_cost_usd": 0.0625,
+ "duration_s": 15.7,
+ "result": {
+  "causes": [
+   {
+    "cause": "air_loss_downstream",
+    "confidence": "medium",
+    "reason": "The leak rate has been well above usual (1.156 mbar/s) for about 12 hours. It reached 4.752 mbar/s and has stayed at about 3.3\u20134.8 mbar/s for the last three hours, while load rose with it. A rate that is high for hours fits MAN-02's pattern of air escaping after the compressor, and WO-2003 recorded a stiff reservoir drain valve that was due for replacement.",
+    "evidence": [
+     "SIG-leak",
+     "SIG-load",
+     "TIMELINE",
+     "MAN-02",
+     "WO-2003"
+    ]
+   },
+   {
+    "cause": "high_demand",
+    "confidence": "low",
+    "reason": "From -12 h to -3 h the leak rate and load switched between high hours (about 4 mbar/s, 0.23 load) and near-baseline hours (about 2 mbar/s, 0.11 load). An on/off pattern like this could come from the train using more air some hours and not others, rather than a fixed leak. The package does not say whether the train was in service or parked.",
+    "evidence": [
+     "TIMELINE",
+     "SIG-load"
+    ]
+   },
+   {
+    "cause": "air_loss_dryer",
+    "confidence": "low",
+    "reason": "Dryer-line pressure is at its usual level now (-0.021 vs -0.018 bar). It rose only briefly at -18 h, -17 h, -6 h and -4 h (up to 0.086 bar), and those were low-leak hours, so the dryer does not explain the raised leak rate.",
+    "evidence": [
+     "SIG-dryer",
+     "TIMELINE"
+    ]
+   }
+  ],
+  "urgency": "inspect_24h",
+  "urgency_reason": {
+   "reason": "The leak rate and load are clearly raised and have been for the last three hours, but nothing in the package shows a stop condition. The compressor still rests every hour (load at most 0.284), and MAN-06 says a raised leak rate with normal pressure needs an inspection within 24 hours, not an immediate stop. Pressure and oil temperature are not in the package, so they still need confirming.",
+   "evidence": [
+    "SIG-leak",
+    "SIG-load",
+    "TIMELINE",
+    "MAN-06"
+   ]
+  },
+  "checks": [
+   {
+    "action": "Isolate the reservoirs and watch the gauge for ten minutes. If pressure still falls, the leak is on the reservoir side. Then use leak spray on pipe joints, hoses and the reservoir drain valve.",
+    "evidence": [
+     "MAN-02",
+     "SIG-leak"
+    ]
+   },
+   {
+    "action": "Check whether the drain valve, already found stiff, closes fully. Replace it if it leaks: it is usually in stock and takes 1 hour to fit.",
+    "evidence": [
+     "WO-2003",
+     "PRT-03"
+    ]
+   },
+   {
+    "action": "If the reservoir side holds, test whether the outlet check valve lets air flow back. Order a replacement early, because delivery takes 5 working days.",
+    "evidence": [
+     "MAN-02",
+     "PRT-04"
+    ]
+   },
+   {
+    "action": "Confirm reservoir pressure stays above 7 bar and that the compressor is not running without a break for more than two hours. Keep watching the hourly leak and load trend.",
+    "evidence": [
+     "MAN-06",
+     "TIMELINE"
+    ]
+   }
+  ],
+  "unknowns": [
+   "Reservoir pressure and oil temperature, which decide whether the unit must be stopped under MAN-06.",
+   "Whether the train was in service or parked in the high-leak hours, which separates higher air demand from a real leak.",
+   "Why the leak rate and load at -24 h (about 1.96 mbar/s, 0.11) were already above their usual values.",
+   "Whether anything has been done to the unit since WO-2003, for example whether the drain valve was replaced."
+  ]
+ },
+ "ids_in_text_mapped_after_recording": true
+}

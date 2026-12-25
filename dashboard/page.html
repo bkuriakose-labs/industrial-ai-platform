@@ -165,7 +165,9 @@ function hover(mark, rows) {
   mark.addEventListener("blur", () => tip());
 }
 
-let current, age = 0, after = false;
+let current, age = 0, after = false, who = "rules";
+// Claude was asked at one moment only; elsewhere the rules answer.
+const answer = g => (who === "claude" && g.claude ? g.claude.result : g.result);
 
 function tiles() {
   const judged = D.alerts.filter(a => !a.tuning), n = D.failures.length;
@@ -218,15 +220,19 @@ function overview() {
 
 function alerts() {
   const h = D.hours[age];
-  $("alerts").replaceChildren(
+  $("alerts").replaceChildren(...[
     el("h2", {}, `Alerts, ${h ? `${h} h after each fired` : "as each fired"}`),
+    el("div", { className: "bar", role: "group", "aria-label": "Whose answers" }, el("span", { className: "soft" }, "Answers from"),
+      [["rules", "Rules"], ["claude", "Claude"]].map(([k, label]) => el("button", { type: "button", "aria-pressed": String(who === k), "data-key": `w-${k}`, onclick: () => { who = k; draw(); } }, label))),
+    who === "claude" && !D.alerts.some(a => a.ages[age].claude) && el("p", { className: "soft", style: "margin-bottom:8px" }, "Claude was asked only 2 h after each alert. These are the rules' answers."),
     el("p", { className: "soft", style: "margin-bottom:8px" }, "Durations and failure reports are hindsight."),
     el("ul", { className: "list" }, D.alerts.map(a => {
-      const u = a.ages[age].result.urgency;
+      const u = answer(a.ages[age]).urgency;
       return el("li", {}, el("button", { type: "button", "aria-pressed": String(a === current), "data-key": `l-${a.id}`, onclick: () => choose(a) },
         el("span", {}, when(a.starts)), el("span", { className: "urg" }, icon(u), SHORT[u]),
         el("span", { className: "soft" }, [lasted(a), a.reported && "failure reported", a.tuning && "tuning weeks"].filter(Boolean).join(" · "))));
-    })));
+    })),
+  ].filter(Boolean));
 }
 
 const cite = ids => ids.map(id => el("button", { type: "button", className: "cite", title: "Show the source", onclick: () => jump(id) }, id));
@@ -342,13 +348,16 @@ function evidence(g) {
 }
 
 function detail() {
-  const a = current, g = a.ages[age], r = g.result;
+  const a = current, g = a.ages[age], r = answer(g), byClaude = r !== g.result;
   $("detail").replaceChildren(...[
-    el("h2", {}, `Alert of ${when(a.starts)} UTC`),
+    el("h2", { id: `ev-${a.id}` }, `Alert of ${when(a.starts)} UTC`),
     el("div", { className: "bar", role: "group", "aria-label": "Moment of the investigation" },
       el("span", { className: "soft" }, "Investigated"),
       D.hours.map((h, i) => el("button", { type: "button", "aria-pressed": String(i === age), "data-key": `h-${h}`, onclick: () => { age = i; draw(); } }, h ? `${h} h later` : "as it fired")),
       el("label", {}, el("input", { type: "checkbox", checked: after, "data-key": "after", onchange: e => { after = e.target.checked; draw(); } }), " Show what happened next")),
+    el("p", { className: "soft", style: "margin-bottom:4px" }, byClaude
+      ? `Answer from ${g.claude.model}, recorded ${g.claude.recorded_at.slice(0, 10)} from this evidence with the unit's name and dates hidden. The rules said: ${D.urgency[g.result.urgency].toLowerCase()}.`
+      : `Answer from the rules${g.claude ? `. Claude said: ${D.urgency[g.claude.result.urgency].toLowerCase()}` : ""}.`),
     el("p", { className: "verdict" }, icon(r.urgency), D.urgency[r.urgency]),
     el("p", {}, r.urgency_reason.reason, " ", cite(r.urgency_reason.evidence)),
     after && el("p", { style: "margin-top:6px" }, el("b", {}, "In hindsight: "), `the alert lasted ${lasted(a)}. ${capital(a.outcome)}.`),
@@ -375,19 +384,20 @@ function draw() {
   tip(); overview(); alerts(); detail();
   if (key) document.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
   tip();
-  try { history.replaceState(null, "", `#${current.id}/${D.hours[age]}${after ? "/after" : ""}`); } catch { /* some viewers forbid it */ }
+  try { history.replaceState(null, "", `#${current.id}/${D.hours[age]}${after ? "/after" : ""}${who === "claude" ? "/claude" : ""}`); } catch { /* some viewers forbid it */ }
 }
 function choose(a) { current = a; after = false; draw(); }
 function fromLink() {
-  const [id, h, later] = location.hash.slice(1).split("/");
+  const [id, h, ...rest] = location.hash.slice(1).split("/");
   current = D.alerts.find(a => a.id === id) || D.alerts.filter(a => a.reported).at(-1) || D.alerts.at(-1);
   age = Math.max(D.hours.indexOf(Number(h || 0)), 0);
-  after = later === "after";
+  after = rest.includes("after");
+  who = rest.includes("claude") ? "claude" : "rules";
   draw();
 }
 
 $("about").textContent = `${D.asset}, ${day(D.from)} to ${day(D.to)} ${new Date(D.to * 1000).getUTCFullYear()}. Real sensor data from a metro train's air compressor. Historical, not a live feed. Times are UTC.`;
-$("foot").textContent = `Detector ${D.detector}, investigator ${D.investigator}. Both were designed after looking at these failures, so this is not a blind test. The manual, work orders and parts are synthetic. The reports do not say where the air escaped, so the named causes cannot be checked. Data: MetroPT-3, CC BY 4.0.`;
+$("foot").textContent = `Detector ${D.detector}, rules ${D.investigator}. Both were designed after looking at these failures, so this is not a blind test. The manual, work orders and parts are synthetic. The reports do not say where the air escaped, so the named causes cannot be checked. Claude's answers were recorded once through Claude Code; the page never calls it. Data: MetroPT-3, CC BY 4.0.`;
 $("theme").addEventListener("click", () => {
   const r = document.documentElement;
   const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;

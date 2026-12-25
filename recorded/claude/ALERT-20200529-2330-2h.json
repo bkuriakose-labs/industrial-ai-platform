@@ -1,0 +1,143 @@
+{
+ "investigator": "claude-opus-5-5-recorded",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "alert": "ALERT-20200529-2330",
+ "as_of": "2020-05-30T01:30:00Z",
+ "recorded_at": "2026-12-25T15:04:19Z",
+ "claude_code": "2.1.358 (Claude Code)",
+ "prompt_sha256": "47d9f4c7cfda3fc5869e7c4521c5b7f737f1d0d40d6f6b84b5a3aa30b7100485",
+ "attempts": 1,
+ "accepted": true,
+ "problems": [],
+ "usage": [
+  {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 4556,
+   "cache_read_input_tokens": 1699,
+   "output_tokens": 1627,
+   "output_tokens_details": {
+    "thinking_tokens": 326
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 4556,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 1627,
+     "cache_read_input_tokens": 1699,
+     "cache_creation_input_tokens": 4556,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 4556
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  }
+ ],
+ "estimated_api_cost_usd": 0.0698,
+ "duration_s": 16.8,
+ "result": {
+  "causes": [
+   {
+    "cause": "air_loss_dryer",
+    "confidence": "high",
+    "reason": "Dryer-line pressure was about 0 until -5 h. It climbed from -4 h and has held near 1.95 bar for the last two hours, about 39 times the alert threshold score. MAN-03 says a steady pressure of 1 bar or more means air is leaving through the dryer, and the compressor has run flat out over the same hours.",
+    "evidence": [
+     "SIG-dryer",
+     "TIMELINE",
+     "SIG-load",
+     "MAN-03",
+     "ALERT-20200529-2330"
+    ]
+   },
+   {
+    "cause": "air_loss_downstream",
+    "confidence": "low",
+    "reason": "While the compressor still rested, the leak rate was 1.48\u20131.64 mbar/s from -6 h to -2 h. That is close to the usual 1.441, so there is no sign of extra loss after the compressor. There has been no rest to measure it since -2 h, so a new downstream leak cannot be ruled out.",
+    "evidence": [
+     "SIG-leak",
+     "TIMELINE"
+    ]
+   },
+   {
+    "cause": "high_demand",
+    "confidence": "low",
+    "reason": "The rise in load came with the rise in dryer pressure, not with a stop and refill. Unusual demand would not explain about 2 bar in the dryer line while compressing.",
+    "evidence": [
+     "TIMELINE",
+     "SIG-load",
+     "SIG-dryer"
+    ]
+   }
+  ],
+  "urgency": "stop",
+  "urgency_reason": {
+   "reason": "Load has been 1.0 for the two hours up to now, and the leak rate could not be measured because the unit never rested. Load was already 0.322 in the hour to -2 h, so it has most likely run without a break for more than two hours, which MAN-06 lists as a reason to take the unit out of service. The similar episode EP-20200418-0100 lasted 25.7 h at full load and ended in an air-leak failure report (REP-1).",
+   "evidence": [
+    "SIG-load",
+    "SIG-leak",
+    "TIMELINE",
+    "MAN-06",
+    "EP-20200418-0100",
+    "REP-1"
+   ]
+  },
+  "checks": [
+   {
+    "action": "Listen at the dryer exhaust while the unit compresses. A continuous flow of air confirms the air is escaping through the dryer.",
+    "evidence": [
+     "MAN-03",
+     "SIG-dryer"
+    ]
+   },
+   {
+    "action": "Swap the purge valve first (1 h fitting, usually in stock) and check whether dryer-line pressure drops back to about 0.",
+    "evidence": [
+     "MAN-03",
+     "PRT-01",
+     "WO-1931"
+    ]
+   },
+   {
+    "action": "If dryer pressure stays high after the purge valve swap, inspect the tower changeover valve. It was not inspected at the last service, and a replacement takes 4 h to fit with 10 working days delivery, so check stock or order early.",
+    "evidence": [
+     "WO-1931",
+     "PRT-02",
+     "MAN-03"
+    ]
+   },
+   {
+    "action": "Check reservoir pressure (is it above 7 bar?) and oil temperature against the stop criteria.",
+    "evidence": [
+     "MAN-06"
+    ]
+   },
+   {
+    "action": "After the repair, confirm that load returns near the usual 0.107 and that the leak rate at rest stays near the usual 1.441 mbar/s, to rule out a downstream leak.",
+    "evidence": [
+     "SIG-load",
+     "SIG-leak"
+    ]
+   }
+  ],
+  "unknowns": [
+   "Reservoir pressure and oil temperature are not in the package. Either one could confirm the stop on its own.",
+   "The exact time continuous compressing started inside the hour to -2 h, which decides whether the two-hour limit has clearly been passed.",
+   "Whether the earlier similar episodes (EP-20200429-0340, EP-20200427-1920, EP-20200412-1210, EP-20200513-1400), which ended without a failure report, had any inspection or repair.",
+   "The leak rate since -2 h, because the unit has not rested."
+  ]
+ },
+ "ids_in_text_mapped_after_recording": true
+}

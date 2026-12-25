@@ -24,7 +24,8 @@ from detection.run import TUNE_UNTIL
 from evidence.package import outcome
 from evidence.records import ASSET
 from ingestion.metropt.failures import FAILURES
-from investigation.result import CAUSES, URGENCY
+from investigation.claude import path_for
+from investigation.result import CAUSES, URGENCY, problems
 from investigation.rules import INVESTIGATOR
 from investigation.run import AGES, answers
 from storage.timescale.migrate import dsn
@@ -48,6 +49,20 @@ def series(s: Signals, start: float) -> dict[str, list[float | None]]:
         name: [round(float(r[j]), 3) if np.isfinite(r[j]) else None for r in rows]
         for j, name in enumerate(SIGNALS)
     }
+
+
+def recorded(package: dict, start: datetime, hours: int) -> dict | None:
+    """Claude's saved answer for this moment, if there is one. It must still fit the package."""
+    target = path_for(start, hours)
+    if not target.exists():
+        return None
+    saved = json.loads(target.read_text(encoding="utf-8"))
+    if not saved["accepted"]:
+        return None
+    if wrong := problems(package, saved["result"]):
+        raise ValueError(f"{target.name} no longer fits its evidence: {'; '.join(wrong)}")
+    keep = ("investigator", "model", "recorded_at", "result")
+    return {k: saved[k] for k in keep}
 
 
 def collect(conn, asset: str) -> dict:
@@ -83,6 +98,7 @@ def collect(conn, asset: str) -> dict:
                     "episodes": package["earlier_episodes"],
                     "records": [r["id"] for r in package["records"]],
                     "result": result,
+                    "claude": recorded(package, start, hours),
                 }
             )
         begins, ends = start.timestamp(), end.timestamp()

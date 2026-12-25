@@ -11,7 +11,7 @@ import pytest
 from dashboard.build import main as dashboard
 from detection.detector import Alert
 from detection.run import record
-from evidence.records import load, synthetic_records
+from evidence.records import load, operator_reports, synthetic_records
 from investigation.run import main
 from storage.timescale.migrate import dsn, migrate
 
@@ -29,7 +29,7 @@ def conn():
 
     migrate()
     with psycopg.connect(dsn(), autocommit=True) as c:
-        load(c, synthetic_records())
+        load(c, operator_reports() + synthetic_records())  # load replaces everything
         yield c
 
 

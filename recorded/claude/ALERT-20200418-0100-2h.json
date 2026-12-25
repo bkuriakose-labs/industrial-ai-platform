@@ -1,0 +1,142 @@
+{
+ "investigator": "claude-opus-5-5-recorded",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "alert": "ALERT-20200418-0100",
+ "as_of": "2020-04-18T03:00:00Z",
+ "recorded_at": "2026-12-25T15:00:23Z",
+ "claude_code": "2.1.358 (Claude Code)",
+ "prompt_sha256": "e4da4e1c0fa4bf5eb02ecc9239cb5c7da1c31003c19b0b87393a6084c57e8879",
+ "attempts": 1,
+ "accepted": true,
+ "problems": [],
+ "usage": [
+  {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 3803,
+   "cache_read_input_tokens": 1699,
+   "output_tokens": 2144,
+   "output_tokens_details": {
+    "thinking_tokens": 475
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 3803,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 2144,
+     "cache_read_input_tokens": 1699,
+     "cache_creation_input_tokens": 3803,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 3803
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  }
+ ],
+ "estimated_api_cost_usd": 0.074,
+ "duration_s": 19.8,
+ "result": {
+  "causes": [
+   {
+    "cause": "air_loss_dryer",
+    "confidence": "high",
+    "reason": "Dryer line pressure has held about 1.9 bar while compressing for three hours, against a usual -0.011 bar. The manual says a steady pressure of 1 bar or more there means compressed air is leaving through the dryer (purge valve or tower changeover valve).",
+    "evidence": [
+     "SIG-dryer",
+     "TIMELINE",
+     "MAN-03",
+     "EP-20200412-1210",
+     "WO-1931"
+    ]
+   },
+   {
+    "cause": "air_loss_downstream",
+    "confidence": "low",
+    "reason": "The unit never rested in the last three hours, so the leak rate is missing and a downstream loss can't be checked or ruled out. The leak rate was normal (1.11-1.25 mbar/s) in the last good hours before the gap.",
+    "evidence": [
+     "SIG-leak",
+     "TIMELINE"
+    ]
+   },
+   {
+    "cause": "high_demand",
+    "confidence": "low",
+    "reason": "Constant compressing after a long gap in the data could be refilling after a stop. But refilling would not raise the dryer line to about 1.9 bar, so this explains the load only partly.",
+    "evidence": [
+     "SIG-load",
+     "TIMELINE",
+     "DQ-20200417-0920"
+    ]
+   }
+  ],
+  "urgency": "stop",
+  "urgency_reason": {
+   "reason": "Load has been 1.0 in every hour since the frozen feed ended at -2.7 h, including two fully valid hours (to -1.0 h and +0.0 h). That is more than two hours of compressing without a break, which is a stop rule in MAN-06.",
+   "evidence": [
+    "SIG-load",
+    "TIMELINE",
+    "DQ-20200417-0920",
+    "MAN-06"
+   ]
+  },
+  "checks": [
+   {
+    "action": "Listen at the dryer exhaust while the unit compresses. A continuous flow of air confirms the loss through the dryer.",
+    "evidence": [
+     "MAN-03",
+     "SIG-dryer"
+    ]
+   },
+   {
+    "action": "Swap the purge valve first: usually in stock, 1 hour to fit. Then see whether dryer line pressure goes back to about 0.",
+    "evidence": [
+     "MAN-03",
+     "PRT-01",
+     "WO-1931"
+    ]
+   },
+   {
+    "action": "If dryer pressure stays high after the purge valve swap, inspect the tower changeover valve. It was not inspected at the last service, so order the part early (10 working days delivery).",
+    "evidence": [
+     "WO-1931",
+     "PRT-02",
+     "MAN-03"
+    ]
+   },
+   {
+    "action": "Read reservoir pressure and oil temperature on the unit to check the other two stop rules.",
+    "evidence": [
+     "MAN-06"
+    ]
+   },
+   {
+    "action": "After the repair, let the unit rest and measure the leak rate to rule out a downstream loss.",
+    "evidence": [
+     "SIG-leak",
+     "TIMELINE"
+    ]
+   }
+  ],
+  "unknowns": [
+   "Reservoir pressure and oil temperature: neither is in the package, so the other MAN-06 stop rules can't be checked.",
+   "Leak rate during the alert: the unit never rested, so a downstream leak can't be judged.",
+   "What happened between -17.7 h and -2.7 h (frozen feed), including whether the unit was stopped and is now refilling.",
+   "Whether air is actually escaping at the dryer exhaust, and whether the cause is the purge valve or the changeover valve.",
+   "Why EP-20200412-1210 ended after 12 hours with no failure report, and whether any work was done afterwards."
+  ]
+ },
+ "ids_in_text_mapped_after_recording": true
+}

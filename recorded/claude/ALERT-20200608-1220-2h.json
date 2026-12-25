@@ -1,0 +1,140 @@
+{
+ "investigator": "claude-opus-5-5-recorded",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "alert": "ALERT-20200608-1220",
+ "as_of": "2020-06-08T14:20:00Z",
+ "recorded_at": "2026-12-25T15:06:19Z",
+ "claude_code": "2.1.358 (Claude Code)",
+ "prompt_sha256": "6744d5a695f97ff2bae2e19aae02b91575dd9482717205e2df87aad19e3deb82",
+ "attempts": 1,
+ "accepted": true,
+ "problems": [],
+ "usage": [
+  {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 4228,
+   "cache_read_input_tokens": 1699,
+   "output_tokens": 2163,
+   "output_tokens_details": {
+    "thinking_tokens": 604
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 4228,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 2163,
+     "cache_read_input_tokens": 1699,
+     "cache_creation_input_tokens": 4228,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 4228
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  }
+ ],
+ "estimated_api_cost_usd": 0.0778,
+ "duration_s": 20.3,
+ "result": {
+  "causes": [
+   {
+    "cause": "air_loss_dryer",
+    "confidence": "high",
+    "reason": "Dryer line pressure was 1.7 and 2.4 bar while compressing in the hours to -2.0 h and -1.0 h (also 1.86 bar at -24.0 h), above the 1 bar level that the manual says means air is leaving through the dryer. The changeover valve was not inspected when the purge valve was last replaced, and four of the earlier episodes, all similar, showed the same dryer pressure.",
+    "evidence": [
+     "SIG-dryer",
+     "TIMELINE",
+     "MAN-03",
+     "WO-1931",
+     "EP-20200605-1000",
+     "EP-20200603-1020",
+     "EP-20200529-2330"
+    ]
+   },
+   {
+    "cause": "air_loss_downstream",
+    "confidence": "low",
+    "reason": "The leak rate while resting is 2.628 mbar/s against a usual 1.794, but its score is only 0.91, and the high load lines up with the dryer pressure rather than with the leak rate.",
+    "evidence": [
+     "SIG-leak",
+     "TIMELINE",
+     "REP-2"
+    ]
+   },
+   {
+    "cause": "high_demand",
+    "confidence": "low",
+    "reason": "The full-load hours follow a long gap with no data, which could be a refill after a stop, but refilling does not explain 1.7\u20132.4 bar in the dryer line.",
+    "evidence": [
+     "TIMELINE",
+     "SIG-load"
+    ]
+   }
+  ],
+  "urgency": "inspect_24h",
+  "urgency_reason": {
+   "reason": "The unit compressed for two full hours with high dryer pressure, but it is now resting and the dryer line is back to about zero, so the more-than-two-hours stop rule is not clearly met. This episode is part of a run of similar episodes, two of which (EP-20200605-1000, EP-20200529-2330) were followed by failure reports, so it needs an inspection within 24 hours and close watching of the trend.",
+   "evidence": [
+    "TIMELINE",
+    "MAN-06",
+    "SIG-dryer",
+    "SIG-load",
+    "EP-20200605-1000",
+    "EP-20200529-2330"
+   ]
+  },
+  "checks": [
+   {
+    "action": "Listen at the dryer exhaust while the unit compresses; a continuous flow of air confirms air loss through the dryer.",
+    "evidence": [
+     "MAN-03",
+     "SIG-dryer"
+    ]
+   },
+   {
+    "action": "Swap the purge valve first (1 h, usually in stock), then inspect the tower changeover valve, which has never been inspected. Order a changeover valve now because delivery takes 10 working days.",
+    "evidence": [
+     "MAN-03",
+     "PRT-01",
+     "PRT-02",
+     "WO-1931"
+    ]
+   },
+   {
+    "action": "Check whether the unit ran during the no-data hours (-23.0 h to -3.0 h) and whether reservoir pressure stayed above 7 bar. Take it out of service if it compressed without a break for more than two hours or could not hold pressure.",
+    "evidence": [
+     "TIMELINE",
+     "MAN-06"
+    ]
+   },
+   {
+    "action": "Watch the leak rate and dryer pressure over the next hours to see whether the leak rises further or the dryer pressure comes back.",
+    "evidence": [
+     "SIG-leak",
+     "SIG-dryer",
+     "EP-20200605-1000"
+    ]
+   }
+  ],
+  "unknowns": [
+   "What the unit did from -23.0 h to -3.0 h. If it compressed the whole time, the stop rule applies.",
+   "Reservoir pressure and oil temperature, which the stop rule needs and the package does not include.",
+   "What failure report REP-3 (after EP-20200605-1000) says, because it is not in the records.",
+   "Whether the hour before -2.0 h was also full load, which would make it more than two hours without a break."
+  ]
+ },
+ "ids_in_text_mapped_after_recording": true
+}

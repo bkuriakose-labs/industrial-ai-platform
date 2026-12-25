@@ -1,0 +1,149 @@
+{
+ "investigator": "claude-opus-5-5-recorded",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "alert": "ALERT-20200603-1020",
+ "as_of": "2020-06-03T12:20:00Z",
+ "recorded_at": "2026-12-25T15:05:20Z",
+ "claude_code": "2.1.358 (Claude Code)",
+ "prompt_sha256": "e988871d765a2715c25fb081e2d213cccec0e013e49b3500208b5508a149bb80",
+ "attempts": 1,
+ "accepted": true,
+ "problems": [],
+ "usage": [
+  {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 4540,
+   "cache_read_input_tokens": 1699,
+   "output_tokens": 2603,
+   "output_tokens_details": {
+    "thinking_tokens": 742
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 4540,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 2603,
+     "cache_read_input_tokens": 1699,
+     "cache_creation_input_tokens": 4540,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 4540
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  }
+ ],
+ "estimated_api_cost_usd": 0.0892,
+ "duration_s": 24.9,
+ "result": {
+  "causes": [
+   {
+    "cause": "air_loss_dryer",
+    "confidence": "high",
+    "reason": "Dryer line pressure was 1.342 bar and 1.646 bar in the two hours to -1.0 h while load rose to 0.278 and 0.840; MAN-03 says a pressure of one bar or more while compressing means air leaving through the dryer. Small dryer rises at -12 h and -6/-5 h, and similar earlier episodes EP-20200529-2330 and EP-20200418-0100 (ending in air-leak reports REP-2, REP-1), point to a recurring, intermittent dryer fault such as a sticking purge or changeover valve (changeover valve not inspected per WO-1931).",
+    "evidence": [
+     "SIG-dryer",
+     "SIG-load",
+     "TIMELINE",
+     "EP-20200529-2330",
+     "EP-20200418-0100",
+     "REP-2",
+     "REP-1",
+     "MAN-03",
+     "WO-1931"
+    ]
+   },
+   {
+    "cause": "air_loss_downstream",
+    "confidence": "low",
+    "reason": "Leak rate while resting is only slightly above usual (1.777 vs 1.562 mbar/s, score 0.718), with a modest rise to about 1.98 mbar/s at -6 to -4 h, so a downstream leak is at most a minor contributor.",
+    "evidence": [
+     "SIG-leak",
+     "TIMELINE"
+    ]
+   },
+   {
+    "cause": "high_demand",
+    "confidence": "low",
+    "reason": "The full-load hour at -16 h came right after a data gap with a normal dryer reading, which fits refilling after a stop, but the alert episode had high dryer pressure, which demand alone does not explain.",
+    "evidence": [
+     "TIMELINE",
+     "SIG-load"
+    ]
+   }
+  ],
+  "urgency": "inspect_24h",
+  "urgency_reason": {
+   "reason": "The episode has subsided (dryer -0.005 bar, load 0.124 now) and the unit did not compress without a break for more than two hours, so no MAN-06 stop rule is shown to be met. But the fault keeps coming back, and similar episodes EP-20200529-2330 and EP-20200418-0100 ended in air-leak failure reports, so inspect within 24 hours.",
+   "evidence": [
+    "SIG-dryer",
+    "SIG-load",
+    "TIMELINE",
+    "MAN-06",
+    "EP-20200529-2330",
+    "EP-20200418-0100",
+    "REP-2"
+   ]
+  },
+  "checks": [
+   {
+    "action": "Listen at the dryer exhaust while the unit compresses; a continuous flow of air confirms loss through the dryer.",
+    "evidence": [
+     "MAN-03",
+     "SIG-dryer"
+    ]
+   },
+   {
+    "action": "Swap the purge valve first (1 h fitting, usually in stock), even though it was last replaced 212 days ago within its 12-month interval.",
+    "evidence": [
+     "MAN-03",
+     "PRT-01",
+     "WO-1931"
+    ]
+   },
+   {
+    "action": "Inspect the tower changeover valve, which was not inspected at the last dryer service; order a spare early because delivery takes 10 working days and fitting takes the unit out of service for 4 h.",
+    "evidence": [
+     "WO-1931",
+     "PRT-02",
+     "MAN-03"
+    ]
+   },
+   {
+    "action": "Check reservoir pressure and oil temperature records for -2 h to now against the MAN-06 stop limits (7 bar, 85 \u00b0C).",
+    "evidence": [
+     "MAN-06",
+     "TIMELINE"
+    ]
+   },
+   {
+    "action": "Keep watching the dryer and leak signals over the next hours for another rise or a growing leak rate.",
+    "evidence": [
+     "SIG-dryer",
+     "SIG-leak",
+     "TIMELINE"
+    ]
+   }
+  ],
+  "unknowns": [
+   "Reservoir pressure and oil temperature during the episode, needed to rule out the MAN-06 stop rules.",
+   "Whether the cause of failure REP-2 (5 days ago) was found and repaired, and what part was involved.",
+   "What happened during the gaps with no data (-24 to -18 h and -15 h), including whether the unit was stopped.",
+   "Whether the dryer pressure will come back; the data stops at now, so it is unknown whether the return to normal will last."
+  ]
+ },
+ "ids_in_text_mapped_after_recording": true
+}

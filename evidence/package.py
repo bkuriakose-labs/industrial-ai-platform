@@ -111,6 +111,8 @@ def build(
             "signal": name,
             "unit": UNITS[name],
             "now": _num(s.values[last, j]),
+            # The latest reading can be older than as_of when data stopped arriving.
+            "measured_at": _time(s.time[last]),
             "highest_since_alert": _num(value[j]),
             "usual": _num(s.usual[last, j]),
             "score": _num(top[j]),

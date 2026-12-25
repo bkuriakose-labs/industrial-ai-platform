@@ -49,13 +49,15 @@ def answers(conn, asset: str, buckets) -> Iterator[tuple[datetime, datetime, lis
         yield start, end, steps
 
 
-def record(conn, asset: str, alert: datetime, as_of: datetime, result: dict) -> None:
+def record(
+    conn, asset: str, alert: datetime, as_of: datetime, result: dict, by: str = INVESTIGATOR
+) -> None:
     conn.execute(
         """INSERT INTO investigation.results (asset_id, alert_starts, as_of, investigator, result)
            VALUES (%s, %s, %s, %s, %s)
            ON CONFLICT (asset_id, alert_starts, as_of, investigator)
            DO UPDATE SET result = excluded.result, created_at = now()""",
-        (asset, alert, as_of, INVESTIGATOR, json.dumps(result)),
+        (asset, alert, as_of, by, json.dumps(result)),
     )
 
 
