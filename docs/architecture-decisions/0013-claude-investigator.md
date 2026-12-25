@@ -39,7 +39,7 @@ US$0.08 each.
 | Most likely cause | 21 of 23 | 2 |
 
 - **The four failures got the same advice.** Stop for failures 1 to 3, and for failure 4 again
-  "inspect within 24 hours", although Claude noted the leak was slowly climbing. Like the
+  "inspect within 24 hours", although Claude noted the leak had been three times the usual rate for eight hours. Like the
   rules, it followed the manual's line that a raised leak with normal pressure is not a stop.
 - **Claude is more cautious on short alerts.** All 7 differences are short alerts with no
   failure report that Claude would inspect and the rules would only watch. It was never less
